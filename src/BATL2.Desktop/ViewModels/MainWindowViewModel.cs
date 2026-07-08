@@ -91,6 +91,7 @@ public partial class MainWindowViewModel : ViewModelBase
         "• 保存、覆盖、清空或自动重建前请确认底部通知栏；较长通知可悬浮查看全文。";
 
     public string AboutText { get; } =
+        "BATL2摸轴工具，来助你成为总力战高手！\n" +
         $"BATL2 v{AppVersion}\n" +
         "BA TimeLiner 2\n" +
         "用于规划、检查和分享《蔚蓝档案》EX 技能释放轴。\n" +

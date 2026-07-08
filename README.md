@@ -1,5 +1,11 @@
 # BA TimeLiner II
 
+## BATL2摸轴工具，来助你成为总力战高手！
+
+### [下载最新版本](https://github.com/giga-35b/BA_TimeLiner_II/releases/latest)
+
+> 已知问题：当前版本在部分 Windows 10 电脑上可能发生启动后闪退或运行卡死。若遇到问题，请附上版本号、复现步骤及脱敏日志提交 Issue。
+
 BA TimeLiner II（简称 **BATL2**）是一款面向《蔚蓝档案》作战规划的 Windows 桌面工具。它以时间轴为核心，帮助用户编排和检查学生 EX 的释放顺序与时间点，并结合费用曲线、NS、Buff、受击、关卡事件及特殊机制等辅助信息完善作战记录。
 
 当前项目仍在持续开发。文字轴导入会调用 DeepSeek API，并需要用户复核简称映射和解析候选项；解析结果不应被视为无需检查的最终答案。
