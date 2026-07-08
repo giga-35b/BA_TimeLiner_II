@@ -1,0 +1,971 @@
+{
+  "app_version": "0.5.11",
+  "file_type": "batl2_mission",
+  "schema_version": 2,
+  "mission": {
+    "title": "格里高利LU_BV186TK6REoR_v2",
+    "max_cost": 10.5,
+    "note": "格里高利LU koikono轴导入测试",
+    "stage_profile_snapshot": {
+      "app_version": "0.5.11",
+      "schema_version": 1,
+      "file_name": "gregorius_lu_example",
+      "main_enemy_name": "格里高利 LU",
+      "main_enemy_image_path": "texture_files\\enemy_icons\\Gregorius_Insane.png",
+      "common_name": "glgl",
+      "armor_type": "轻装甲",
+      "battle_time_seconds": 240,
+      "initial_cost_delay_seconds": 2,
+      "is_unrestricted_battle": false,
+      "other_units": [
+        {
+          "id": "gregorius_lu_choir",
+          "name": "圣咏团成员",
+          "kind": "Enemy",
+          "is_template_generated": true
+        },
+        {
+          "id": "gregorius_lu_organ",
+          "name": "管风琴",
+          "kind": "Enemy",
+          "is_template_generated": true
+        }
+      ],
+      "note": "glgl测试，用于测试关卡特殊机制",
+      "mechanics_json": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_damage_taken_debuff\",\r\n      \"display_name\": \"承伤率提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"black_debuff_1\",\r\n            \"start_seconds\": 38.267,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"黑面db\"\r\n          },\r\n          {\r\n            \"id\": \"white_debuff\",\r\n            \"start_seconds\": 107.7,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"白面db\"\r\n          },\r\n          {\r\n            \"id\": \"black_debuff_2\",\r\n            \"start_seconds\": 191.467,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"黑面db\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"main_enemy\",\r\n        \"buff_name\": \"承伤率提升\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_ex_damage_buff\",\r\n      \"display_name\": \"EX伤害率提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"white_buff\",\r\n            \"start_seconds\": 72.667,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 120,\r\n            \"display_name\": \"白面buff\"\r\n          },\r\n          {\r\n            \"id\": \"black_buff\",\r\n            \"start_seconds\": 156.433,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 120,\r\n            \"display_name\": \"黑面buff\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_allies\",\r\n        \"buff_name\": \"EX伤害率提升\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_cost_recovery_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_stacking_cost_recovery\",\r\n      \"display_name\": \"层叠回费力提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"stack_1\",\r\n            \"start_seconds\": 180.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"1层回费+后排必暴\"\r\n          },\r\n          {\r\n            \"id\": \"stack_2\",\r\n            \"start_seconds\": 190.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"2层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_3\",\r\n            \"start_seconds\": 200.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"3层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_4\",\r\n            \"start_seconds\": 210.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"4层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_5\",\r\n            \"start_seconds\": 220.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"5层回费\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_allies\",\r\n        \"flat\": 300,\r\n        \"percent\": 0,\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_special_guaranteed_critical\",\r\n      \"display_name\": \"支援学生必定暴击\",\r\n      \"timing\": {\r\n        \"mode\": \"linked_change\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": []\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_special_allies\",\r\n        \"buff_name\": \"必定暴击\",\r\n        \"linked_mechanism_id\": \"gregorius_lu_stacking_cost_recovery\",\r\n        \"linked_occurrence_id\": \"stack_1\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    }\r\n  ]\r\n}",
+      "special_mechanic": "gregorius_lu"
+    },
+    "students": [
+      {
+        "Id": "nagusa_swimsuit_example",
+        "FileName": "nagusa_swimsuit_example",
+        "DisplayName": "名草（泳装）",
+        "ImagePath": "texture_files\\student_icons\\Nagusa_Swimsuit_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 20,
+          "TotalSeconds": 0.6666666666666666
+        },
+        "ExDuration": {
+          "Value": 714,
+          "TotalSeconds": 23.8
+        },
+        "NormalType": "Buff",
+        "NormalCooldown": {
+          "Value": 750,
+          "TotalSeconds": 25
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 643,
+          "TotalSeconds": 21.433333333333334
+        },
+        "Note": "按s2算，考虑了ps提供的19%buff持续力",
+        "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+        "SpecialMechanicId": "none",
+        "Position": "Striker",
+        "Role": "Support",
+        "ExDefaultTarget": "AllBackAllies",
+        "NormalDefaultTarget": "MainEnemy",
+        "CommonName": "水草"
+      },
+      {
+        "Id": "hoshino_armed_tank_example",
+        "FileName": "hoshino_armed_tank_example",
+        "DisplayName": "星野（武装）风格1",
+        "ImagePath": "texture_files\\student_icons\\Hoshino_Armed_Icon.png",
+        "ColorR": 34,
+        "ColorG": 111,
+        "ColorB": 157,
+        "ExCost": 4,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 28,
+          "TotalSeconds": 0.9333333333333333
+        },
+        "ExDuration": {
+          "Value": 1200,
+          "TotalSeconds": 40
+        },
+        "NormalType": "Buff",
+        "NormalCooldown": {
+          "Value": 1200,
+          "TotalSeconds": 40
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 1200,
+          "TotalSeconds": 40
+        },
+        "Note": "",
+        "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+        "SpecialMechanicId": "none",
+        "Position": "Striker",
+        "Role": "Tank",
+        "ExDefaultTarget": "Self",
+        "NormalDefaultTarget": "Self",
+        "CommonName": "盾星 防星"
+      },
+      {
+        "Id": "rena_example",
+        "FileName": "rena_example",
+        "DisplayName": "丽奈",
+        "ImagePath": "texture_files\\student_icons\\Rena_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 47,
+          "TotalSeconds": 1.5666666666666667
+        },
+        "ExDuration": {
+          "Value": 643,
+          "TotalSeconds": 21.433333333333334
+        },
+        "NormalType": "Default",
+        "NormalCooldown": {
+          "Value": 900,
+          "TotalSeconds": 30
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "Note": "按s2算，考虑19%的buff持续力加成",
+        "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+        "SpecialMechanicId": "none",
+        "Position": "Striker",
+        "Role": "Support",
+        "ExDefaultTarget": "MainC",
+        "NormalDefaultTarget": "Self",
+        "ExSkillOptions": [
+          {
+            "option_id": "ex1",
+            "label": "EX",
+            "cost": 3,
+            "effect_kind": "Buff",
+            "pre_cast_seconds": 1.5666666666666667,
+            "duration_seconds": 21.433333333333334,
+            "default_target": "MainC",
+            "effects": [
+              {
+                "effect_kind": "Buff",
+                "pre_cast_seconds": 1.5666666666666667,
+                "duration_seconds": 21.433333333333334,
+                "default_target": "MainC"
+              },
+              {
+                "effect_kind": "Buff",
+                "pre_cast_seconds": 1.5666666666666667,
+                "duration_seconds": 21.433333333333334,
+                "default_target": "AllBackAllies"
+              }
+            ]
+          }
+        ],
+        "CommonName": "蕾娜"
+      },
+      {
+        "Id": "mina_example",
+        "FileName": "mina_example",
+        "DisplayName": "南",
+        "ImagePath": "texture_files\\student_icons\\Mina_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 74,
+          "TotalSeconds": 2.466666666666667
+        },
+        "ExDuration": {
+          "Value": 1500,
+          "TotalSeconds": 50
+        },
+        "NormalType": "Damage",
+        "NormalCooldown": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "Note": "EX技能总共3hit，最后一次hit挂db，因此前摇按“技能扣费到挂上db的时间差”计",
+        "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+        "SpecialMechanicId": "none",
+        "Position": "Striker",
+        "Role": "Support",
+        "ExDefaultTarget": "MainEnemy",
+        "NormalDefaultTarget": "MainEnemy",
+        "CommonName": "发哥"
+      },
+      {
+        "Id": "nagisa_example",
+        "FileName": "nagisa_example",
+        "DisplayName": "渚",
+        "ImagePath": "texture_files\\student_icons\\Nagisa_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 48,
+          "TotalSeconds": 1.6
+        },
+        "ExDuration": {
+          "Value": 450,
+          "TotalSeconds": 15
+        },
+        "NormalType": "Default",
+        "NormalCooldown": {
+          "Value": 1500,
+          "TotalSeconds": 50
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "Note": "为简化，渚ex的减防默认无条件生效。",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
+        "SpecialMechanicId": "none",
+        "Position": "Special",
+        "Role": "Support",
+        "ExDefaultTarget": "MainEnemy",
+        "NormalDefaultTarget": "Self",
+        "ExSkillOptions": [
+          {
+            "option_id": "ex1",
+            "label": "EX",
+            "cost": 3,
+            "effect_kind": "Buff",
+            "pre_cast_seconds": 1.6,
+            "duration_seconds": 15,
+            "default_target": "MainEnemy",
+            "effects": [
+              {
+                "effect_kind": "Buff",
+                "pre_cast_seconds": 1.6,
+                "duration_seconds": 15,
+                "default_target": "MainEnemy"
+              },
+              {
+                "effect_kind": "Damage",
+                "pre_cast_seconds": 1.6333333333333333,
+                "duration_seconds": 3.533333333333333,
+                "default_target": "MainEnemy"
+              }
+            ]
+          }
+        ],
+        "CommonName": ""
+      },
+      {
+        "Id": "misaki_swimsuit_example",
+        "FileName": "misaki_swimsuit_example",
+        "DisplayName": "美咲（泳装）",
+        "ImagePath": "texture_files\\student_icons\\Misaki_Swimsuit_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 6,
+        "ExType": "Damage",
+        "ExPreCast": {
+          "Value": 126,
+          "TotalSeconds": 4.2
+        },
+        "ExDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalType": "Damage",
+        "NormalCooldown": {
+          "Value": 1050,
+          "TotalSeconds": 35
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "Note": "前摇按4.2s算，实际时间会根据弹道长度变更",
+        "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+        "SpecialMechanicId": "none",
+        "Position": "Special",
+        "Role": "MainC",
+        "ExDefaultTarget": "MainEnemy",
+        "NormalDefaultTarget": "MainEnemy",
+        "CommonName": ""
+      }
+    ],
+    "compact_student_ids": [
+      "rena_example",
+      "hoshino_armed_tank_example",
+      "nagusa_swimsuit_example",
+      "mina_example"
+    ],
+    "skill_casts": [
+      {
+        "StudentId": "mina_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 9.166666666666666,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "最速 南",
+        "Id": "b96b604ba4bd40e9a88732cd9a6a2691",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 16.3,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "最速 渚(右3+本体+琴)",
+        "Id": "a42c2314fe334515bdb498217a2f6fd6",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 23.433333333333334,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "3c 名草",
+        "Id": "4b4356d15fe54630a07236fbfc97a4c5",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 47,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "9.9c 蕾娜(战星)",
+        "Id": "c7baf7a0290a4ee1a5cd1100359ae06b",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "mina_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 54.166666666666664,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "9.9c 南",
+        "Id": "a08a0d88ba40462090591b3a65971a8e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 61.3,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "9.9c 美咲(左高台,不能慢否则发哥被打)",
+        "Id": "c139b6f984aa4eca8bbc90c9b22b38de",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 63.666666666666664,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "4.9c 名草",
+        "Id": "da759b2be6ef48c7bd4dc571c809ddbb",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 71.53333333333333,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "5.2c 渚(右3+本体+琴)",
+        "Id": "45927c912e874654876c97746e3374e7",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 85.33333333333333,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "8c 蕾娜(战星)",
+        "Id": "8b78978b697740fca3800d776267a3a5",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 87.73333333333333,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "6c 美咲(高台4+左2+本体)",
+        "Id": "8feb0f3599bb488ba8e2a3c13439fc27",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "mina_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 102,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "6c 南",
+        "Id": "f4f0279348dc4354a9b009b3da9bb69f",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 118.66666666666667,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10c 名草",
+        "Id": "0d245e9bb3c94fbe88979c48a0d5748e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 123.66666666666667,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "9.1c 渚(左3+本体,不能渚提前砸晕)",
+        "Id": "0ad5c2ce6a2d45b0979cb8bed4b4426e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 128.2,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "1:51.8 美咲-蕾娜(严格按帧开,早了晚了都不行)",
+        "Id": "0f7d7148ff0b4f4bbf28287db100946f",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 128.7,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "1:51.8 美咲-蕾娜(严格按帧开,早了晚了都不行)",
+        "Id": "9ddc83ac0002432a8fe1e7619600e04e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "mina_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 154.4,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10c 南",
+        "Id": "8a6b672837344984b413f4fca18d7e8e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 161.53333333333333,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10c 渚(右3+本体+琴)",
+        "Id": "4914f846b3854bd9b28aecf681db8de2",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 168.66666666666666,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10c 名草",
+        "Id": "da1b34f7aa284eccb66269bfb26cc729",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 175.83333333333334,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10c 蕾娜(战星)",
+        "Id": "161270c550ec4cff95e6a320a4204871",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 182.96666666666667,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "10.5c 美咲(右)",
+        "Id": "05207bce0dba4621a514fc57109f486e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 183.8,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "5c 渚(左)",
+        "Id": "ac832bcf47634d9a8d79dcc956647c73",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "mina_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 192.96666666666667,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "8c 南",
+        "Id": "6e2194363f8c4b52b91801cf7d035902",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 198.36666666666667,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "9.2c 蕾娜(战星)",
+        "Id": "3006d438b8a7468da23abd8a161df999",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 201.63333333333333,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "9c 美咲(左)",
+        "Id": "272f81d418f3462389faf9dd2629bd66",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 202.66666666666666,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "4c前 渚(右)-最速名草",
+        "Id": "0804f70c55ec4702903962893dd7a1e2",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 203.16666666666666,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "4c前 渚(右)-最速名草",
+        "Id": "791d82334b9342be9342c29b616026d5",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rena_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 214.8,
+        "Target": {
+          "Kind": "Student",
+          "Id": "misaki_swimsuit_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "10.5c(0:25.3)蕾娜",
+        "Id": "112f8d56f6564335b1a053154d34f4dc",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 214.8,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "最速 美咲(左)",
+        "Id": "b7e342c4bd6e4ef3b2e3c2a8d498d305",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 216.13333333333333,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "最速 渚(左)",
+        "Id": "9f37e136e134475b9fb1a7d9084063d4",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagusa_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 220.46666666666667,
+        "Target": {
+          "Kind": "AllBackAllies",
+          "Id": "all-back-allies"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "5c 名草",
+        "Id": "4b758ee407084534bb57cd912283fb9a",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 223.5,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "最速 美咲(左)",
+        "Id": "59be5031d27e49dd94ed7f2fb815d8f4",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 225.76666666666668,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "最速 渚(右)",
+        "Id": "cdab04d3eaa840178e15bb702023534f",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "misaki_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 230.33333333333334,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 6,
+        "EffectKind": "Damage",
+        "Note": "最速 美咲(右)",
+        "Id": "ec3c6fb8ebf74657b60b08f079c90404",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "nagisa_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 232.6,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "最速 渚(左)",
+        "Id": "825bd2f70d034f5ea93abcd684ce164e",
+        "ExOptionId": ""
+      }
+    ],
+    "events": [
+      {
+        "StartSeconds": 16.3,
+        "EndSeconds": 17.3,
+        "Note": "3x发哥凹黄光闪避",
+        "Id": "d4f6ac02c053420599679c127898e4ca"
+      },
+      {
+        "StartSeconds": 47,
+        "EndSeconds": 48,
+        "Note": "第一个渚ns给到蕾娜",
+        "Id": "8af3ce76c9224252be2a8613f15115e6"
+      },
+      {
+        "StartSeconds": 87.73333333333333,
+        "EndSeconds": 88.73333333333333,
+        "Note": "第二个渚ns给到发哥",
+        "Id": "9a5b8e128f534480910e881f829fba5d"
+      },
+      {
+        "StartSeconds": 128.7,
+        "EndSeconds": 129.7,
+        "Note": "第三个渚ns给到名草",
+        "Id": "eef58dcd1b364eaeb0d95cdbc60eabcd"
+      },
+      {
+        "StartSeconds": 175.83333333333334,
+        "EndSeconds": 176.83333333333334,
+        "Note": "转场p4",
+        "Id": "c9d92e5529714377b78c80622d9ea27d"
+      },
+      {
+        "StartSeconds": 198.36666666666667,
+        "EndSeconds": 199.36666666666667,
+        "Note": "渚ns给到战星以外的人",
+        "Id": "ed2aa31a19e5406d91fde58c95ae8a12"
+      }
+    ],
+    "cost_checkpoints": [
+      {
+        "TimeSeconds": 0,
+        "RecoveryPerSecond": 0,
+        "Id": "d2ba0a42fd334eb6b03ddf5c4cf73b0f",
+        "Source": "初始回费延迟"
+      },
+      {
+        "TimeSeconds": 2,
+        "RecoveryPerSecond": 0.42,
+        "Id": "ea8df137a1ae4d889f8a6e84e15efa11",
+        "Source": "6个学生基础回费"
+      }
+    ],
+    "direct_cost_changes": [],
+    "stage_mechanic_changes": [
+      {
+        "MechanismId": "gregorius_lu_damage_taken_debuff",
+        "StartSeconds": 38.266666666666666,
+        "EndSeconds": 98.26666666666667,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_damage_taken_debuff:black_debuff_1",
+        "Note": "黑面db",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_damage_taken_debuff",
+        "StartSeconds": 107.7,
+        "EndSeconds": 167.7,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_damage_taken_debuff:white_debuff",
+        "Note": "白面db",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_damage_taken_debuff",
+        "StartSeconds": 191.46666666666667,
+        "EndSeconds": 251.46666666666667,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_damage_taken_debuff:black_debuff_2",
+        "Note": "黑面db",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_ex_damage_buff",
+        "StartSeconds": 72.66666666666667,
+        "EndSeconds": 192.66666666666666,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_ex_damage_buff:white_buff",
+        "Note": "白面buff",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_ex_damage_buff",
+        "StartSeconds": 156.43333333333334,
+        "EndSeconds": 276.43333333333334,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_ex_damage_buff:black_buff",
+        "Note": "黑面buff",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_stacking_cost_recovery",
+        "StartSeconds": 180.16666666666666,
+        "EndSeconds": 840,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_stacking_cost_recovery:stack_1",
+        "Note": "1层回费+后排必暴",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_stacking_cost_recovery",
+        "StartSeconds": 190.16666666666666,
+        "EndSeconds": 840,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_stacking_cost_recovery:stack_2",
+        "Note": "2层回费",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_stacking_cost_recovery",
+        "StartSeconds": 200.16666666666666,
+        "EndSeconds": 840,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_stacking_cost_recovery:stack_3",
+        "Note": "3层回费",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_stacking_cost_recovery",
+        "StartSeconds": 210.16666666666666,
+        "EndSeconds": 840,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_stacking_cost_recovery:stack_4",
+        "Note": "4层回费",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      },
+      {
+        "MechanismId": "gregorius_lu_stacking_cost_recovery",
+        "StartSeconds": 220.16666666666666,
+        "EndSeconds": 840,
+        "LinkStartAndEnd": false,
+        "Id": "fixed-stage:gregorius_lu_stacking_cost_recovery:stack_5",
+        "Note": "5层回费",
+        "SourceSkillId": "",
+        "IsTimeOverridden": false
+      }
+    ],
+    "suppressed_automatic_stage_mechanic_ids": []
+  }
+}

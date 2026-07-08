@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.11",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "sakurako_pop_idol",
+    "FileName": "sakurako_pop_idol",
+    "DisplayName": "樱子（偶像）",
+    "ImagePath": "texture_files\\student_icons\\Sakurako_Pop_Idol_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 15,
+      "TotalSeconds": 0.5
+    },
+    "ExDuration": {
+      "Value": 607,
+      "TotalSeconds": 20.233333333333334
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 1050,
+      "TotalSeconds": 35
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 893,
+      "TotalSeconds": 29.766666666666666
+    },
+    "Note": "按s2算，已计入19%buff持续力加成",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Support",
+    "ExDefaultTarget": "AllBackAllies",
+    "NormalDefaultTarget": "Self",
+    "CommonName": "偶樱 爱樱"
+  }
+}

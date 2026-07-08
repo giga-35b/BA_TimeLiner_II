@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.11",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "asuna_school",
+    "FileName": "asuna_school",
+    "DisplayName": "明日奈（制服）",
+    "ImagePath": "texture_files\\student_icons\\Asuna_School_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 51,
+      "TotalSeconds": 1.7
+    },
+    "ExDuration": {
+      "Value": 678,
+      "TotalSeconds": 22.6
+    },
+    "NormalType": "Default",
+    "NormalCooldown": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "按s2算，已计入19%buff持续力加成",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Support",
+    "ExDefaultTarget": "AllAlliesExceptSelf",
+    "NormalDefaultTarget": "Self",
+    "CommonName": "JK奈"
+  }
+}

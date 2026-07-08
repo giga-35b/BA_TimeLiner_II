@@ -1,0 +1,67 @@
+{
+  "app_version": "0.5.4",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "alice_armed_example",
+    "FileName": "alice_armed_example",
+    "DisplayName": "爱丽丝（武装）",
+    "ImagePath": "texture_files\\student_icons\\Aris_Armed_Icon.png",
+    "ColorR": 34,
+    "ColorG": 111,
+    "ColorB": 157,
+    "ExCost": 4,
+    "ExType": "Damage",
+    "ExPreCast": {
+      "Value": 109,
+      "TotalSeconds": 3.6333333333333333
+    },
+    "ExDuration": {
+      "Value": 77,
+      "TotalSeconds": 2.566666666666667
+    },
+    "NormalType": "Damage",
+    "NormalCooldown": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "EX I为攻击，EX II为蓄力。\r\n使用EX I攻击时，前几次步枪开火威力较低，仍当作前摇；后面的激光和导弹开火占伤害的绝大部分。\r\nEX I的前摇为技能卡脱手到激光导弹命中的时间，持续时间为激光导弹造成伤害的窗口长度。\r\n暂未配置EX II的牌序逻辑和NS。",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "MainC",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "MainEnemy",
+    "ExSkillOptions": [
+      {
+        "option_id": "ex1",
+        "label": "攻击",
+        "cost": 4,
+        "effect_kind": "Damage",
+        "pre_cast_seconds": 3.6333333333333333,
+        "duration_seconds": 2.566666666666667,
+        "default_target": "MainEnemy",
+        "effects": []
+      },
+      {
+        "option_id": "ex2",
+        "label": "充能",
+        "cost": 4,
+        "effect_kind": "Default",
+        "pre_cast_seconds": 0,
+        "duration_seconds": 0,
+        "default_target": "Self",
+        "effects": []
+      }
+    ],
+    "CommonName": "机爱"
+  }
+}

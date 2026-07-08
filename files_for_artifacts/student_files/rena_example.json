@@ -1,0 +1,70 @@
+{
+  "app_version": "0.5.5",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "rena_example",
+    "FileName": "rena_example",
+    "DisplayName": "丽奈",
+    "ImagePath": "texture_files\\student_icons\\Rena_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 47,
+      "TotalSeconds": 1.5666666666666667
+    },
+    "ExDuration": {
+      "Value": 643,
+      "TotalSeconds": 21.433333333333334
+    },
+    "NormalType": "Default",
+    "NormalCooldown": {
+      "Value": 900,
+      "TotalSeconds": 30
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "按s2算，考虑19%的buff持续力加成",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Support",
+    "ExDefaultTarget": "MainC",
+    "NormalDefaultTarget": "Self",
+    "ExSkillOptions": [
+      {
+        "option_id": "ex1",
+        "label": "EX",
+        "cost": 3,
+        "effect_kind": "Buff",
+        "pre_cast_seconds": 1.5666666666666667,
+        "duration_seconds": 21.433333333333334,
+        "default_target": "MainC",
+        "effects": [
+          {
+            "effect_kind": "Buff",
+            "pre_cast_seconds": 1.5666666666666667,
+            "duration_seconds": 21.433333333333334,
+            "default_target": "MainC"
+          },
+          {
+            "effect_kind": "Buff",
+            "pre_cast_seconds": 1.5666666666666667,
+            "duration_seconds": 21.433333333333334,
+            "default_target": "AllBackAllies"
+          }
+        ]
+      }
+    ],
+    "CommonName": "蕾娜"
+  }
+}

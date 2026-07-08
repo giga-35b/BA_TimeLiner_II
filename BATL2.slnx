@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BATL2.Core/BATL2.Core.csproj" />
+    <Project Path="src/BATL2.Desktop/BATL2.Desktop.csproj" />
+  </Folder>
+</Solution>

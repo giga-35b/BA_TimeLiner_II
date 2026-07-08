@@ -1,0 +1,86 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        x:Class="BATL2.Desktop.Views.StudentReplacementWindow"
+        x:DataType="vm:StudentReplacementViewModel"
+        Title="替换学生" Width="1000" Height="680" MinWidth="760" MinHeight="500"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="Window"><Setter Property="Background" Value="#1D2034"/></Style>
+        <Style Selector="TextBlock"><Setter Property="Foreground" Value="#E9F1F7"/></Style>
+        <Style Selector="TextBlock.heading"><Setter Property="FontSize" Value="17"/><Setter Property="FontWeight" Value="SemiBold"/></Style>
+        <Style Selector="Border.panel"><Setter Property="Background" Value="#1D2034"/><Setter Property="BorderBrush" Value="#375061"/></Style>
+        <Style Selector="Button.student-card"><Setter Property="Padding" Value="7"/><Setter Property="Margin" Value="5"/><Setter Property="Background" Value="#1D2034"/><Setter Property="BorderBrush" Value="#375061"/><Setter Property="Foreground" Value="#E9F1F7"/></Style>
+        <Style Selector="Button.student-card.selected">
+            <Setter Property="Background" Value="#2D6F8E"/>
+            <Setter Property="BorderBrush" Value="#7DD3FC"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Foreground" Value="White"/>
+        </Style>
+        <Style Selector="Button.student-card.selected /template/ ContentPresenter"><Setter Property="Background" Value="#2D6F8E"/></Style>
+        <Style Selector="Window.light"><Setter Property="Background" Value="#E6F4F9"/></Style>
+        <Style Selector="Window.light TextBlock"><Setter Property="Foreground" Value="#243746"/></Style>
+        <Style Selector="Window.light Border.panel"><Setter Property="Background" Value="#EFFFFFFF"/><Setter Property="BorderBrush" Value="#75A7C2"/></Style>
+        <Style Selector="Window.light Button.student-card"><Setter Property="Background" Value="#EFFFFFFF"/><Setter Property="BorderBrush" Value="#75A7C2"/><Setter Property="Foreground" Value="#173A52"/></Style>
+        <Style Selector="Window.light Button.student-card.selected">
+            <Setter Property="Background" Value="#B8E8F7"/>
+            <Setter Property="BorderBrush" Value="#217AA3"/>
+            <Setter Property="BorderThickness" Value="3"/>
+            <Setter Property="Foreground" Value="#102D3D"/>
+        </Style>
+        <Style Selector="Window.light Button.student-card.selected /template/ ContentPresenter"><Setter Property="Background" Value="#B8E8F7"/></Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <Grid ColumnDefinitions="*,3*" ColumnSpacing="14">
+            <Border Classes="panel" BorderThickness="1" Padding="10">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Classes="heading" Text="当前计划学生" Margin="4,0,0,10"/>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding CurrentStudents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudentSelectionItemViewModel">
+                                    <Button Classes="student-card" Tag="{Binding}" Click="OnCurrentStudentClick" HorizontalContentAlignment="Stretch">
+                                        <Grid ColumnDefinitions="54,*" ColumnSpacing="8">
+                                            <Border Width="52" Height="52" Background="{Binding BackgroundBrush}"><Image Source="{Binding Icon}" Stretch="UniformToFill"/></Border>
+                                            <TextBlock Grid.Column="1" Text="{Binding DisplayName}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1" Classes="panel" BorderThickness="1" Padding="12">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Classes="heading" Text="student_files 中的学生" Margin="4,0,0,10"/>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding AvailableStudents}">
+                            <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudentSelectionItemViewModel">
+                                    <Button Classes="student-card" Tag="{Binding}" Click="OnReplacementStudentClick" Width="112" Height="142">
+                                        <StackPanel Spacing="6">
+                                            <Border Width="92" Height="92" Background="{Binding BackgroundBrush}"><Image Source="{Binding Icon}" Stretch="UniformToFill"/></Border>
+                                            <TextBlock Text="{Binding DisplayName}" TextAlignment="Center" TextWrapping="Wrap" MaxHeight="36"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+            <TextBlock Text="{Binding ValidationMessage}" VerticalAlignment="Center"/>
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                <Button Content="取消" Click="OnCancelClick" Padding="18,7"/>
+                <Button Content="应用" Click="OnApplyClick" IsEnabled="{Binding CanApply}" Padding="18,7" Background="#2D6F8E" Foreground="White"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>

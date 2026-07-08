@@ -1,0 +1,29 @@
+{
+  "app_version": "0.5.10",
+  "schema_version": 1,
+  "file_name": "gregorius_lu_example",
+  "main_enemy_name": "格里高利 LU",
+  "main_enemy_image_path": "texture_files\\enemy_icons\\Gregorius_Insane.png",
+  "common_name": "glgl",
+  "armor_type": "轻装甲",
+  "battle_time_seconds": 240,
+  "initial_cost_delay_seconds": 2,
+  "is_unrestricted_battle": false,
+  "other_units": [
+    {
+      "id": "gregorius_lu_choir",
+      "name": "圣咏团成员",
+      "kind": "Enemy",
+      "is_template_generated": true
+    },
+    {
+      "id": "gregorius_lu_organ",
+      "name": "管风琴",
+      "kind": "Enemy",
+      "is_template_generated": true
+    }
+  ],
+  "note": "glgl测试，用于测试关卡特殊机制",
+  "mechanics_json": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_damage_taken_debuff\",\r\n      \"display_name\": \"承伤率提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"black_debuff_1\",\r\n            \"start_seconds\": 38.267,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"黑面db\"\r\n          },\r\n          {\r\n            \"id\": \"white_debuff\",\r\n            \"start_seconds\": 107.7,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"白面db\"\r\n          },\r\n          {\r\n            \"id\": \"black_debuff_2\",\r\n            \"start_seconds\": 191.467,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 60,\r\n            \"display_name\": \"黑面db\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"main_enemy\",\r\n        \"buff_name\": \"承伤率提升\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_ex_damage_buff\",\r\n      \"display_name\": \"EX伤害率提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"white_buff\",\r\n            \"start_seconds\": 72.667,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 120,\r\n            \"display_name\": \"白面buff\"\r\n          },\r\n          {\r\n            \"id\": \"black_buff\",\r\n            \"start_seconds\": 156.433,\r\n            \"end_seconds\": null,\r\n            \"duration_seconds\": 120,\r\n            \"display_name\": \"黑面buff\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_allies\",\r\n        \"buff_name\": \"EX伤害率提升\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_cost_recovery_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_stacking_cost_recovery\",\r\n      \"display_name\": \"层叠回费力提升\",\r\n      \"timing\": {\r\n        \"mode\": \"fixed_interval\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": [\r\n          {\r\n            \"id\": \"stack_1\",\r\n            \"start_seconds\": 180.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"1层回费+后排必暴\"\r\n          },\r\n          {\r\n            \"id\": \"stack_2\",\r\n            \"start_seconds\": 190.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"2层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_3\",\r\n            \"start_seconds\": 200.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"3层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_4\",\r\n            \"start_seconds\": 210.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"4层回费\"\r\n          },\r\n          {\r\n            \"id\": \"stack_5\",\r\n            \"start_seconds\": 220.167,\r\n            \"end_seconds\": 840,\r\n            \"duration_seconds\": null,\r\n            \"display_name\": \"5层回费\"\r\n          }\r\n        ]\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_allies\",\r\n        \"flat\": 300,\r\n        \"percent\": 0,\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"ally_buff\",\r\n      \"mechanism_id\": \"gregorius_lu_special_guaranteed_critical\",\r\n      \"display_name\": \"支援学生必定暴击\",\r\n      \"timing\": {\r\n        \"mode\": \"linked_change\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null,\r\n        \"occurrences\": []\r\n      },\r\n      \"parameters\": {\r\n        \"target\": \"all_special_allies\",\r\n        \"buff_name\": \"必定暴击\",\r\n        \"linked_mechanism_id\": \"gregorius_lu_stacking_cost_recovery\",\r\n        \"linked_occurrence_id\": \"stack_1\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    }\r\n  ]\r\n}",
+  "special_mechanic": "gregorius_lu"
+}

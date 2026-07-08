@@ -1,0 +1,190 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        xmlns:views="using:BATL2.Desktop.Views"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1280" d:DesignHeight="760"
+        x:Class="BATL2.Desktop.Views.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="/Assets/avalonia-logo.ico"
+        Title="{Binding WindowTitle}"
+        Width="1280"
+        Height="760"
+        MinWidth="1040"
+        MinHeight="640">
+
+    <Design.DataContext>
+        <vm:MainWindowViewModel/>
+    </Design.DataContext>
+
+    <Window.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+            <Setter Property="Margin" Value="0,14,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="30"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="30"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#4C6579"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Padding" Value="14,4"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label">
+            <Setter Property="Foreground" Value="#49677A"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.section-title">
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+        <Style Selector="Window.light TextBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light ComboBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button:not(.preset)">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+        <Style Selector="Window.light TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+        <Style Selector="Border.header">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#2D3944"/>
+        </Style>
+        <Style Selector="Window.light Border.header">
+            <Setter Property="Background" Value="#D9E9F7FD"/>
+            <Setter Property="BorderBrush" Value="#8EB7CE"/>
+        </Style>
+        <Style Selector="Border.notification-bar">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#3B5263"/>
+        </Style>
+        <Style Selector="Window.light Border.notification-bar">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="BorderBrush" Value="#8EB7CE"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="56,*,30">
+        <Image Grid.RowSpan="3" Source="/Assets/bg_1.png" Stretch="UniformToFill"
+               IsVisible="{Binding IsLightMode}"/>
+        <Image Grid.RowSpan="3" Source="/Assets/bg_2.png" Stretch="UniformToFill"
+               IsVisible="{Binding IsDarkMode}"/>
+        <Border Classes="header"
+                BorderThickness="0,0,0,1">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock Text="{Binding Title}"
+                           Margin="18,0"
+                           VerticalAlignment="Center"
+                           FontSize="24"
+                           FontWeight="SemiBold"/>
+                <CheckBox Grid.Column="2"
+                          Content="深色模式"
+                          IsChecked="{Binding IsDarkMode, Mode=TwoWay}"
+                          Click="OnThemeToggleClick"
+                          Margin="0,0,22,0"
+                          VerticalAlignment="Center"/>
+            </Grid>
+        </Border>
+
+        <TabControl x:Name="MainTabControl"
+                    Grid.Row="1">
+            <TabItem Header="欢迎页">
+                <ScrollViewer>
+                    <StackPanel Margin="20"
+                                Spacing="18">
+                        <TextBlock Classes="section-title"
+                                   Text="{Binding WelcomeTitle}"/>
+                        <TextBlock Text="{Binding WelcomeText}"
+                                   FontSize="16"
+                                   TextWrapping="Wrap"/>
+                        <Border Height="1"
+                                Background="#31404C"/>
+                        <TextBlock Classes="section-title"
+                                   Text="快速开始"/>
+                        <TextBlock TextWrapping="Wrap"
+                                   FontSize="15"
+                                   Text="{Binding QuickStartText}"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="学生创建/编辑">
+                <views:StudentEditorView DataContext="{Binding StudentEditor}"/>
+            </TabItem>
+
+            <TabItem Header="关卡创建/编辑">
+                <views:EnemyEditorView DataContext="{Binding EnemyEditor}"/>
+            </TabItem>
+
+            <TabItem Header="作战计划">
+                <views:MissionPageView/>
+            </TabItem>
+
+            <TabItem Header="使用提示">
+                <ScrollViewer>
+                    <StackPanel Margin="20"
+                                Spacing="14">
+                        <TextBlock Classes="section-title" Text="使用提示"/>
+                        <TextBlock Text="{Binding HelpText}"
+                                   FontSize="16"
+                                   TextWrapping="Wrap"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <TabItem Header="关于">
+                <StackPanel Margin="20"
+                            Spacing="14">
+                    <TextBlock Classes="section-title" Text="关于"/>
+                    <TextBlock Text="{Binding AboutText}"
+                               FontSize="16"
+                               TextWrapping="Wrap"/>
+                </StackPanel>
+            </TabItem>
+        </TabControl>
+
+        <Border Grid.Row="2" Classes="notification-bar" BorderThickness="0,1,0,0">
+            <Grid ColumnDefinitions="Auto,*" Margin="12,0">
+                <TextBlock Text="通知" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                <ScrollViewer Grid.Column="1"
+                              HorizontalScrollBarVisibility="Hidden"
+                              VerticalScrollBarVisibility="Disabled">
+                    <TextBlock Text="{Binding NotificationMessage}"
+                               VerticalAlignment="Center"
+                               TextWrapping="NoWrap"
+                               ToolTip.Tip="{Binding NotificationMessage}"/>
+                </ScrollViewer>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

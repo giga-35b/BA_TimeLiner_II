@@ -1,0 +1,70 @@
+{
+  "app_version": "0.5.10",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "nagisa_example",
+    "FileName": "nagisa_example",
+    "DisplayName": "渚",
+    "ImagePath": "texture_files\\student_icons\\Nagisa_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 48,
+      "TotalSeconds": 1.6
+    },
+    "ExDuration": {
+      "Value": 450,
+      "TotalSeconds": 15
+    },
+    "NormalType": "Default",
+    "NormalCooldown": {
+      "Value": 1500,
+      "TotalSeconds": 50
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "为简化，渚ex的减防默认无条件生效。",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
+    "SpecialMechanicId": "none",
+    "Position": "Special",
+    "Role": "Support",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "Self",
+    "ExSkillOptions": [
+      {
+        "option_id": "ex1",
+        "label": "EX",
+        "cost": 3,
+        "effect_kind": "Buff",
+        "pre_cast_seconds": 1.6,
+        "duration_seconds": 15,
+        "default_target": "MainEnemy",
+        "effects": [
+          {
+            "effect_kind": "Buff",
+            "pre_cast_seconds": 1.6,
+            "duration_seconds": 15,
+            "default_target": "MainEnemy"
+          },
+          {
+            "effect_kind": "Damage",
+            "pre_cast_seconds": 1.6333333333333333,
+            "duration_seconds": 3.533333333333333,
+            "default_target": "MainEnemy"
+          }
+        ]
+      }
+    ],
+    "CommonName": ""
+  }
+}

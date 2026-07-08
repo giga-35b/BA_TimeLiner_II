@@ -1,0 +1,226 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        x:Class="BATL2.Desktop.Views.TextAxisCandidatePreviewWindow"
+        x:DataType="vm:MissionPageViewModel"
+        Title="候选项预览"
+        Width="980"
+        Height="640"
+        MinWidth="760"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox, ComboBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#4C6579"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="12,3"/>
+        </Style>
+        <Style Selector="Button.icon-button">
+            <Setter Property="MinWidth" Value="28"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="FontSize" Value="16"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label, Window.light TextBlock.muted">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light TextBox, Window.light ComboBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Margin="18"
+          RowSpacing="12">
+        <StackPanel Spacing="6">
+            <TextBlock Classes="section-title" Text="候选项预览"/>
+            <TextBlock Classes="muted"
+                       Text="请确认每条候选项的标题、触发条件和备注。插入项将按当前显示顺序导入。"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding TextAxisImportPreviewItems}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TextAxisImportPreviewItemViewModel">
+                        <Border BorderBrush="#40586B"
+                                BorderThickness="0,0,0,1"
+                                Padding="0,8">
+                            <Grid ColumnDefinitions="Auto,*"
+                                  ColumnSpacing="10">
+                                <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                          VerticalAlignment="Top"
+                                          Margin="0,2,0,0"/>
+                                <StackPanel Grid.Column="1" Spacing="5">
+                                    <Grid ColumnDefinitions="Auto,Auto,Auto,*,Auto,Auto" ColumnSpacing="6">
+                                        <TextBlock FontWeight="SemiBold"
+                                                   VerticalAlignment="Center"
+                                                   IsVisible="{Binding ShowTitleText}"
+                                                   Text="{Binding MainText}"/>
+                                        <ComboBox Width="220"
+                                                  IsVisible="{Binding IsEditingTitle}"
+                                                  ItemsSource="{Binding TitleOptions}"
+                                                  SelectedItem="{Binding SelectedTitleOption, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TextAxisImportTitleOptionViewModel">
+                                                    <TextBlock Text="{Binding Label}"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <Button Grid.Column="1"
+                                                Classes="icon-button"
+                                                Content="✎"
+                                                Tag="{Binding}"
+                                                ToolTip.Tip="修改标题"
+                                                Click="OnEditTitleClick"/>
+                                        <Button Grid.Column="2"
+                                                Classes="icon-button"
+                                                Content="↻"
+                                                Tag="{Binding}"
+                                                ToolTip.Tip="重置为初始识别结果"
+                                                Click="OnResetTitleClick"/>
+                                        <TextBlock Grid.Column="3"
+                                                   Classes="muted"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   TextWrapping="Wrap"
+                                                   Text="{Binding SourceLineDisplay}"/>
+                                        <Button Grid.Column="4"
+                                                Classes="icon-button"
+                                                Content="＋"
+                                                Tag="{Binding}"
+                                                ToolTip.Tip="在此项后插入候选项"
+                                                Click="OnInsertItemClick"/>
+                                        <Button Grid.Column="5"
+                                                Classes="icon-button"
+                                                Content="×"
+                                                Tag="{Binding}"
+                                                ToolTip.Tip="删除候选项"
+                                                Click="OnDeleteItemClick"/>
+                                    </Grid>
+
+                                    <WrapPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Classes="label" Text="处理方式" Margin="0,0,8,0"/>
+                                        <ComboBox Width="150"
+                                                  Margin="0,0,10,0"
+                                                  ItemsSource="{Binding DecisionOptions}"
+                                                  SelectedItem="{Binding SelectedDecision, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TextAxisImportDecisionOptionViewModel">
+                                                    <TextBlock Text="{Binding Label}"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Classes="muted"
+                                                   VerticalAlignment="Center"
+                                                   Text="{Binding DecisionExplanation}"/>
+                                    </WrapPanel>
+
+                                    <WrapPanel IsVisible="{Binding ShowTriggerEditor}"
+                                               Orientation="Horizontal"
+                                               VerticalAlignment="Center">
+                                        <TextBlock Classes="label" Text="触发条件" Margin="0,0,8,0"/>
+                                        <RadioButton Content="按时间"
+                                                     IsChecked="{Binding IsTimeTrigger, Mode=TwoWay}"
+                                                     VerticalAlignment="Center"/>
+                                        <TextBox Width="108"
+                                                 Margin="4,0,10,0"
+                                                 IsEnabled="{Binding IsTimeTrigger}"
+                                                 Text="{Binding TimeInputText, Mode=TwoWay}"
+                                                 Tag="{Binding}"
+                                                 LostFocus="OnTriggerInputLostFocus"/>
+                                        <RadioButton Content="按费用"
+                                                     IsChecked="{Binding IsCostTrigger, Mode=TwoWay}"
+                                                     VerticalAlignment="Center"/>
+                                        <TextBox Width="72"
+                                                 Margin="4,0,10,0"
+                                                 IsEnabled="{Binding IsCostTrigger}"
+                                                 Text="{Binding CostInputText, Mode=TwoWay}"
+                                                 Tag="{Binding}"
+                                                 LostFocus="OnTriggerInputLostFocus"/>
+                                        <RadioButton Content="最速/auto"
+                                                     Margin="0,0,8,0"
+                                                     IsChecked="{Binding IsFastestTrigger, Mode=TwoWay}"
+                                                     VerticalAlignment="Center"/>
+                                        <RadioButton Content="接上一步（默认间隔1s）"
+                                                     IsChecked="{Binding IsAfterPreviousTrigger, Mode=TwoWay}"
+                                                     VerticalAlignment="Center"/>
+                                    </WrapPanel>
+
+                                    <WrapPanel Orientation="Horizontal"
+                                               VerticalAlignment="Center">
+                                        <TextBlock Classes="label"
+                                                   Text="目标"
+                                                   Margin="0,0,8,0"
+                                                   IsVisible="{Binding ShowTargetEditor}"/>
+                                        <ComboBox Width="160"
+                                                  Margin="0,0,14,0"
+                                                  IsVisible="{Binding ShowTargetEditor}"
+                                                  ItemsSource="{Binding TargetOptions}"
+                                                  SelectedItem="{Binding SelectedTargetOption, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TextAxisImportTargetOptionViewModel">
+                                                    <TextBlock Text="{Binding Label}"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+                                        <TextBlock Classes="label"
+                                                   Text="备注"
+                                                   Margin="0,0,8,0"
+                                                   IsVisible="{Binding ShowNoteEditor}"/>
+                                        <TextBox Width="360"
+                                                 IsVisible="{Binding ShowNoteEditor}"
+                                                 Text="{Binding NoteInputText, Mode=TwoWay}"
+                                                 PlaceholderText="可选；插入项可在此填写事件或技能备注"/>
+                                    </WrapPanel>
+                                    <TextBlock Foreground="#FFC857"
+                                               TextWrapping="Wrap"
+                                               Text="{Binding ReviewText}"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="10">
+            <Button Content="取消" MinWidth="76" Click="OnCancelClick"/>
+            <Button Content="导入选中项" MinWidth="110" Click="OnImportClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

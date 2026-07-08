@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.5",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "hoshino_armed_tank_example",
+    "FileName": "hoshino_armed_tank_example",
+    "DisplayName": "星野（武装）风格1",
+    "ImagePath": "texture_files\\student_icons\\Hoshino_Armed_Icon.png",
+    "ColorR": 34,
+    "ColorG": 111,
+    "ColorB": 157,
+    "ExCost": 4,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 28,
+      "TotalSeconds": 0.9333333333333333
+    },
+    "ExDuration": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "Note": "",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Tank",
+    "ExDefaultTarget": "Self",
+    "NormalDefaultTarget": "Self",
+    "CommonName": "盾星 防星"
+  }
+}

@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.4",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "nagusa_swimsuit_example",
+    "FileName": "nagusa_swimsuit_example",
+    "DisplayName": "名草（泳装）",
+    "ImagePath": "texture_files\\student_icons\\Nagusa_Swimsuit_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 20,
+      "TotalSeconds": 0.6666666666666666
+    },
+    "ExDuration": {
+      "Value": 714,
+      "TotalSeconds": 23.8
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 750,
+      "TotalSeconds": 25
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 643,
+      "TotalSeconds": 21.433333333333334
+    },
+    "Note": "按s2算，考虑了ps提供的19%buff持续力",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Support",
+    "ExDefaultTarget": "AllBackAllies",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "水草"
+  }
+}

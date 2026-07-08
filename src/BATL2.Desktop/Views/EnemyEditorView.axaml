@@ -1,0 +1,244 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BATL2.Desktop.ViewModels"
+             x:Class="BATL2.Desktop.Views.EnemyEditorView"
+             x:DataType="vm:EnemyEditorViewModel"
+             Focusable="True">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+            <Setter Property="Margin" Value="0,12,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox, ComboBox, NumericUpDown">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="30"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="12,3"/>
+        </Style>
+        <Style Selector="Button.file-action">
+            <Setter Property="Height" Value="45"/>
+            <Setter Property="MinHeight" Value="45"/>
+            <Setter Property="Padding" Value="18,5"/>
+            <Setter Property="FontSize" Value="20"/>
+        </Style>
+        <Style Selector="Border.section">
+            <Setter Property="BorderBrush" Value="#2D3944"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="0,0,0,16"/>
+            <Setter Property="Margin" Value="0,0,0,14"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label, Window.light TextBlock.muted">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light TextBox, Window.light ComboBox, Window.light NumericUpDown">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="20"
+                    MaxWidth="1040"
+                    Spacing="0">
+            <TextBlock Classes="section-title" Text="关卡创建/编辑"/>
+            <TextBlock Classes="muted"
+                       Text="这里先维护可复用的关卡资料文件。关卡特殊机制的规则解释器稍后接入。"/>
+
+            <Border Classes="section">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="section-title" Text="关卡文件"/>
+                    <WrapPanel Orientation="Horizontal">
+                        <Button Classes="file-action" Content="读取" Width="90"
+                                Click="OnOpenEnemyFileClick"
+                                Margin="0,0,8,8"
+                                ToolTip.Tip="默认从 ./mission_files/ 读取关卡文件。"/>
+                        <Button Classes="file-action" Content="保存" Width="90"
+                                Click="OnSaveEnemyFileClick"
+                                Margin="0,0,8,8"
+                                ToolTip.Tip="保存到 ./mission_files/。"/>
+                        <Button Classes="file-action" Content="打开文件夹" Width="150"
+                                Click="OnOpenSaveFolderClick"
+                                Margin="0,0,8,8"
+                                ToolTip.Tip="打开关卡文件目录 ./mission_files/。"/>
+                        <Button Classes="file-action" Content="重置" Width="90"
+                                Foreground="#FF8A8A"
+                                Click="OnResetEnemyFileClick"
+                                Margin="0,0,8,8"/>
+                    </WrapPanel>
+                    <Grid ColumnDefinitions="*,325" ColumnSpacing="14">
+                        <StackPanel Spacing="8">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="label" Text="保存文件名" Width="90"/>
+                                <TextBox Width="170"
+                                         Text="{Binding FileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Classes="label" Text="头像路径" Width="70"/>
+                                <TextBox Width="250"
+                                         Text="{Binding MainEnemyImagePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <Button Content="选择文件" Click="OnSelectMainEnemyImageClick"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <TextBlock Classes="label" Text="主敌人名称" Width="90"/>
+                                <TextBox Width="190"
+                                         Text="{Binding MainEnemyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                <TextBlock Classes="label" Text="常用称呼" Width="70"/>
+                                <TextBox Width="190"
+                                         Text="{Binding CommonName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                            </StackPanel>
+                        </StackPanel>
+                        <Border Grid.Column="1"
+                                Width="325" Height="100"
+                                ClipToBounds="True"
+                                Background="#1D2034"
+                                BorderBrush="#375061"
+                                BorderThickness="1">
+                            <Image Source="{Binding MainEnemyIcon}"
+                                   Width="{Binding MainEnemyPreviewImageWidth}"
+                                   Height="100"
+                                   Stretch="Fill"
+                                   HorizontalAlignment="Center"/>
+                        </Border>
+                    </Grid>
+                    <Grid ColumnDefinitions="112,*" ColumnSpacing="10">
+                        <TextBlock Classes="label" Text="来源"/>
+                        <TextBox Grid.Column="1" IsReadOnly="True" Text="{Binding SourcePath}"/>
+                    </Grid>
+
+                    <Grid ColumnDefinitions="112,240,112,240"
+                          IsVisible="False"
+                          RowDefinitions="Auto,Auto"
+                          RowSpacing="8"
+                          ColumnSpacing="10">
+                        <TextBlock Classes="label" Text="主敌人名称"/>
+                        <TextBox Grid.Column="1"
+                                 Text="{Binding MainEnemyName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Grid.Column="2" Classes="label" Text="保存文件名"/>
+                        <TextBox Grid.Column="3"
+                                 Text="{Binding FileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Grid.Row="1" Classes="label" Text="来源"/>
+                        <TextBox Grid.Row="1"
+                                 Grid.Column="1"
+                                 Grid.ColumnSpan="3"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 Text="{Binding SourcePath}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="section">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="section-title" Text="基础信息"/>
+                    <Grid ColumnDefinitions="112,150,96,80,112,100,Auto"
+                          RowDefinitions="Auto"
+                          RowSpacing="8"
+                          ColumnSpacing="10">
+                        <TextBlock Classes="label" Text="护甲属性"/>
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding ArmorTypeOptions}"
+                                  SelectedItem="{Binding ArmorType, Mode=TwoWay}"/>
+                        <TextBlock Grid.Column="2" Classes="label" Text="战斗时间(s)"/>
+                        <TextBox Grid.Column="3"
+                                 Width="80"
+                                 Text="{Binding BattleTimeSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                        <TextBlock Grid.Column="4" Classes="label" Text="初始回费延迟"/>
+                        <TextBox Grid.Column="5"
+                                 Width="100"
+                                 Text="{Binding InitialCostDelayText, Mode=TwoWay, UpdateSourceTrigger=LostFocus}"/>
+                        <CheckBox Grid.Column="6"
+                                  Content="制约解除决战"
+                                  IsChecked="{Binding IsUnrestrictedBattle, Mode=TwoWay}"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="section">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="section-title" Text="关卡其他单位"/>
+                    <Grid ColumnDefinitions="*,140,Auto"
+                          ColumnSpacing="8">
+                        <TextBox Text="{Binding NewOtherUnitName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 PlaceholderText="输入其他单位名称"/>
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding OtherUnitKindOptions}"
+                                  SelectedItem="{Binding NewOtherUnitKind, Mode=TwoWay}"/>
+                        <Button Grid.Column="2"
+                                Content="添加"
+                                Command="{Binding AddOtherUnitCommand}"/>
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding OtherUnits}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="vm:EnemyOtherUnitEditorItemViewModel">
+                                <Grid ColumnDefinitions="140,*,Auto"
+                                      ColumnSpacing="8"
+                                      Margin="0,4,0,0">
+                                    <TextBlock Classes="label"
+                                               Text="{Binding KindLabel}"/>
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding Name}"
+                                               TextWrapping="Wrap"/>
+                                    <Button Grid.Column="2"
+                                            Content="删除"
+                                            Foreground="#EF5350"
+                                            Command="{Binding RemoveCommand}"/>
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="清空其他单位"
+                            HorizontalAlignment="Left"
+                            Foreground="#EF5350"
+                            Command="{Binding ClearOtherUnitsCommand}"/>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="section">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="section-title" Text="说明"/>
+                    <TextBox Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             MinHeight="90"/>
+                </StackPanel>
+            </Border>
+
+            <Border Classes="section">
+                <StackPanel Spacing="10">
+                    <TextBlock Classes="section-title" Text="关卡特殊机制配置"/>
+                    <TextBlock Classes="muted"
+                               Text="暂时只保存 JSON 外壳；下一步会在这里定义 boss/关卡对费用、buff、事件的特殊规则。"/>
+                    <Grid ColumnDefinitions="112,240"
+                          ColumnSpacing="10">
+                        <TextBlock Classes="label" Text="机制模板"/>
+                        <ComboBox Grid.Column="1"
+                                  ItemsSource="{Binding SpecialMechanicOptions}"
+                                  SelectedItem="{Binding SelectedSpecialMechanic, Mode=TwoWay}"/>
+                    </Grid>
+                    <TextBox Text="{Binding MechanicsJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             TextWrapping="Wrap"
+                             AcceptsReturn="True"
+                             FontFamily="Consolas"
+                             MinHeight="160"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -1,0 +1,723 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BATL2.Desktop.ViewModels"
+             x:Class="BATL2.Desktop.Views.StudentEditorView"
+             x:DataType="vm:StudentEditorViewModel"
+             Focusable="True">
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+            <Setter Property="Margin" Value="0,12,0,8"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="TextBlock.field-head">
+            <Setter Property="Foreground" Value="#8FA7BB"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="8,2"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="TextBox.small">
+            <Setter Property="Width" Value="54"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="8,1"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="NumericUpDown.skill-cost">
+            <Setter Property="Width" Value="100"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="4,1"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="NumericUpDown.skill-cost /template/ Button">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="MinWidth" Value="16"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="NumericUpDown.skill-cost /template/ RepeatButton">
+            <Setter Property="Width" Value="16"/>
+            <Setter Property="MinWidth" Value="16"/>
+            <Setter Property="Height" Value="22"/>
+            <Setter Property="MinHeight" Value="22"/>
+            <Setter Property="FontSize" Value="10"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="NumericUpDown.skill-cost /template/ ContentPresenter">
+            <Setter Property="Padding" Value="2,1"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Padding" Value="12,3"/>
+            <Setter Property="FontSize" Value="13"/>
+        </Style>
+        <Style Selector="Button.file-action">
+            <Setter Property="Height" Value="42"/>
+            <Setter Property="MinHeight" Value="42"/>
+            <Setter Property="Padding" Value="18,5"/>
+            <Setter Property="FontSize" Value="20"/>
+        </Style>
+        <Style Selector="Button.swatch">
+            <Setter Property="Width" Value="34"/>
+            <Setter Property="Height" Value="26"/>
+            <Setter Property="MinHeight" Value="26"/>
+            <Setter Property="Padding" Value="0"/>
+        </Style>
+        <Style Selector="Border.skill-card">
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="9"/>
+            <Setter Property="Margin" Value="0,0,10,8"/>
+        </Style>
+        <Style Selector="Window.light Border.skill-card">
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+            <Setter Property="Background" Value="#28FFFFFF"/>
+        </Style>
+        <Style Selector="Button.preset">
+            <Setter Property="MinWidth" Value="58"/>
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="MinHeight" Value="28"/>
+            <Setter Property="Padding" Value="8,3"/>
+            <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="Button.preset /template/ ContentPresenter">
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="8,3"/>
+        </Style>
+        <Style Selector="Button.preset.normal">
+            <Setter Property="Background" Value="#485582"/>
+            <Setter Property="BorderBrush" Value="#6A78A8"/>
+        </Style>
+        <Style Selector="Button.preset.normal /template/ ContentPresenter">
+            <Setter Property="Background" Value="#485582"/>
+        </Style>
+        <Style Selector="Button.preset.normal:pointerover">
+            <Setter Property="Background" Value="#242A41"/>
+            <Setter Property="BorderBrush" Value="#485582"/>
+        </Style>
+        <Style Selector="Button.preset.normal:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#242A41"/>
+        </Style>
+        <Style Selector="Button.preset.normal:pressed">
+            <Setter Property="Background" Value="#191D2D"/>
+            <Setter Property="BorderBrush" Value="#485582"/>
+        </Style>
+        <Style Selector="Button.preset.normal:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#191D2D"/>
+        </Style>
+        <Style Selector="Button.preset.explosive">
+            <Setter Property="Background" Value="#920109"/>
+            <Setter Property="BorderBrush" Value="#C94B52"/>
+        </Style>
+        <Style Selector="Button.preset.explosive /template/ ContentPresenter">
+            <Setter Property="Background" Value="#920109"/>
+        </Style>
+        <Style Selector="Button.preset.explosive:pointerover">
+            <Setter Property="Background" Value="#490004"/>
+            <Setter Property="BorderBrush" Value="#920109"/>
+        </Style>
+        <Style Selector="Button.preset.explosive:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#490004"/>
+        </Style>
+        <Style Selector="Button.preset.explosive:pressed">
+            <Setter Property="Background" Value="#330003"/>
+            <Setter Property="BorderBrush" Value="#920109"/>
+        </Style>
+        <Style Selector="Button.preset.explosive:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#330003"/>
+        </Style>
+        <Style Selector="Button.preset.piercing">
+            <Setter Property="Background" Value="#BE8802"/>
+            <Setter Property="BorderBrush" Value="#E2B13A"/>
+        </Style>
+        <Style Selector="Button.preset.piercing /template/ ContentPresenter">
+            <Setter Property="Background" Value="#BE8802"/>
+        </Style>
+        <Style Selector="Button.preset.piercing:pointerover">
+            <Setter Property="Background" Value="#5F4401"/>
+            <Setter Property="BorderBrush" Value="#BE8802"/>
+        </Style>
+        <Style Selector="Button.preset.piercing:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#5F4401"/>
+        </Style>
+        <Style Selector="Button.preset.piercing:pressed">
+            <Setter Property="Background" Value="#432F01"/>
+            <Setter Property="BorderBrush" Value="#BE8802"/>
+        </Style>
+        <Style Selector="Button.preset.piercing:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#432F01"/>
+        </Style>
+        <Style Selector="Button.preset.mystic">
+            <Setter Property="Background" Value="#226F9D"/>
+            <Setter Property="BorderBrush" Value="#58A8D4"/>
+        </Style>
+        <Style Selector="Button.preset.sonic">
+            <Setter Property="Background" Value="#137973"/>
+            <Setter Property="BorderBrush" Value="#3AA39B"/>
+        </Style>
+        <Style Selector="Button.preset.sonic /template/ ContentPresenter">
+            <Setter Property="Background" Value="#137973"/>
+        </Style>
+        <Style Selector="Button.preset.sonic:pointerover">
+            <Setter Property="Background" Value="#0A3D3A"/>
+            <Setter Property="BorderBrush" Value="#137973"/>
+        </Style>
+        <Style Selector="Button.preset.sonic:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#0A3D3A"/>
+        </Style>
+        <Style Selector="Button.preset.sonic:pressed">
+            <Setter Property="Background" Value="#072B28"/>
+            <Setter Property="BorderBrush" Value="#137973"/>
+        </Style>
+        <Style Selector="Button.preset.sonic:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#072B28"/>
+        </Style>
+        <Style Selector="Button.preset.mystic /template/ ContentPresenter">
+            <Setter Property="Background" Value="#226F9D"/>
+        </Style>
+        <Style Selector="Button.preset.mystic:pointerover">
+            <Setter Property="Background" Value="#11374E"/>
+            <Setter Property="BorderBrush" Value="#226F9D"/>
+        </Style>
+        <Style Selector="Button.preset.mystic:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#11374E"/>
+        </Style>
+        <Style Selector="Button.preset.mystic:pressed">
+            <Setter Property="Background" Value="#0C2637"/>
+            <Setter Property="BorderBrush" Value="#226F9D"/>
+        </Style>
+        <Style Selector="Button.preset.mystic:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#0C2637"/>
+        </Style>
+        <Style Selector="Button.preset.vibration">
+            <Setter Property="Background" Value="#9A46A8"/>
+            <Setter Property="BorderBrush" Value="#C77AD0"/>
+        </Style>
+        <Style Selector="Button.preset.vibration /template/ ContentPresenter">
+            <Setter Property="Background" Value="#9A46A8"/>
+        </Style>
+        <Style Selector="Button.preset.vibration:pointerover">
+            <Setter Property="Background" Value="#4D2354"/>
+            <Setter Property="BorderBrush" Value="#9A46A8"/>
+        </Style>
+        <Style Selector="Button.preset.vibration:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#4D2354"/>
+        </Style>
+        <Style Selector="Button.preset.vibration:pressed">
+            <Setter Property="Background" Value="#36183A"/>
+            <Setter Property="BorderBrush" Value="#9A46A8"/>
+        </Style>
+        <Style Selector="Button.preset.vibration:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#36183A"/>
+        </Style>
+        <Style Selector="Button.preset.alt">
+            <Setter Property="Background" Value="#B65300"/>
+            <Setter Property="BorderBrush" Value="#DF8235"/>
+        </Style>
+        <Style Selector="Button.preset.alt /template/ ContentPresenter">
+            <Setter Property="Background" Value="#B65300"/>
+        </Style>
+        <Style Selector="Button.preset.alt:pointerover">
+            <Setter Property="Background" Value="#5B2A00"/>
+            <Setter Property="BorderBrush" Value="#B65300"/>
+        </Style>
+        <Style Selector="Button.preset.alt:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#5B2A00"/>
+        </Style>
+        <Style Selector="Button.preset.alt:pressed">
+            <Setter Property="Background" Value="#401D00"/>
+            <Setter Property="BorderBrush" Value="#B65300"/>
+        </Style>
+        <Style Selector="Button.preset.alt:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#401D00"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.section-title">
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+        <Style Selector="Window.light TextBox, Window.light ComboBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button:not(.preset):not(.swatch)">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+        <Style Selector="Slider">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="MinHeight" Value="36"/>
+            <Setter Property="MinWidth" Value="64"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Margin" Value="0,-10,0,-4"/>
+            <Setter Property="RenderTransform">
+                <TranslateTransform Y="-3"/>
+            </Setter>
+        </Style>
+        <Style Selector="Slider /template/ Thumb">
+            <Setter Property="Width" Value="12"/>
+            <Setter Property="Height" Value="12"/>
+            <Setter Property="MinWidth" Value="12"/>
+            <Setter Property="MinHeight" Value="12"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer>
+        <StackPanel Margin="22,14,22,22"
+                    Spacing="4">
+            <TextBlock Classes="section-title"
+                       Text="学生文件"/>
+            <StackPanel Orientation="Horizontal"
+                        Spacing="12">
+                <Button Classes="file-action" Content="读取" Width="90"
+                        Click="OnOpenStudentFileClick"
+                        ToolTip.Tip="选择并读取本地学生 CSV 文件。"/>
+                <Button Classes="file-action" Content="保存" Width="90"
+                        Click="OnSaveStudentClick"
+                        ToolTip.Tip="默认保存路径为 ./student_files/"/>
+                <Button Classes="file-action" Content="打开文件夹" Width="150"
+                        Click="OnOpenSaveFolderClick"
+                        ToolTip.Tip="打开默认保存路径 ./student_files/"/>
+                <Button Classes="file-action" Content="重置" Width="90"
+                        Click="OnResetStudentClick"
+                        Foreground="#FF8A8A"
+                        ToolTip.Tip="警告：将清空本页面中的输入。若有需要，请先保存。"/>
+            </StackPanel>
+            <Grid ColumnDefinitions="110,*" ColumnSpacing="8" Margin="0,2,0,4">
+                <TextBlock Classes="label" Text="来源" VerticalAlignment="Center"/>
+                <TextBox Grid.Column="1"
+                         IsReadOnly="True"
+                         Text="{Binding SourcePath}"/>
+            </Grid>
+
+            <Grid ColumnDefinitions="*,92"
+                  ColumnSpacing="16">
+                <StackPanel Spacing="7">
+                    <TextBlock Classes="section-title" Text="文件信息"/>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="label" Text="保存文件名" Width="110"/>
+                        <TextBox Width="174"
+                                 Text="{Binding FileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                 ToolTip.Tip="无需文件名后缀，可空置，此时会将学生名作为文件名。"/>
+                        <TextBlock Classes="label" Text="头像路径" Width="90"/>
+                        <TextBox Width="365"
+                                 Text="{Binding ImagePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <Button Content="选择文件" Click="OnSelectAvatarFileClick"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBlock Classes="label" Text="学生名" Width="110"/>
+                        <TextBox Width="150"
+                                 Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                        <TextBlock Classes="label" Text="常用称呼" Width="90"/>
+                        <TextBox Width="150"
+                                 Text="{Binding CommonName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <Grid RowDefinitions="Auto,Auto,Auto"
+                      IsVisible="False"
+                      ColumnDefinitions="110,260,110,300,*"
+                      RowSpacing="7"
+                      ColumnSpacing="8">
+                    <TextBlock Classes="section-title"
+                               Grid.ColumnSpan="5"
+                               Text="文件信息"/>
+
+                    <TextBlock Grid.Row="1"
+                               Classes="label"
+                               Text="学生名"/>
+                    <TextBox Grid.Row="1"
+                             Grid.Column="1"
+                             Text="{Binding DisplayName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    <TextBlock Grid.Row="1"
+                               Grid.Column="2"
+                               Classes="label"
+                               Text="保存文件名"/>
+                    <TextBox Grid.Row="1"
+                             Grid.Column="3"
+                             Text="{Binding FileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip.Tip="无需文件后缀，可空置，此时会将学生名作为文件名。"/>
+
+                    <TextBlock Grid.Row="2"
+                               Classes="label"
+                               Text="头像路径"/>
+                    <TextBox Grid.Row="2"
+                             Grid.Column="1"
+                             Grid.ColumnSpan="3"
+                             Text="{Binding ImagePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                             ToolTip.Tip="旧版学生头像路径，相对旧发布 src 目录。"/>
+                    <Button Grid.Row="2" Grid.Column="4"
+                            Content="选择文件"
+                            HorizontalAlignment="Left"
+                            Click="OnSelectAvatarFileClick"/>
+
+                </Grid>
+
+                <Border Grid.Column="1"
+                        Width="76"
+                        Height="76"
+                        Background="{Binding PreviewBrush}"
+                        BorderBrush="#31404C"
+                        BorderThickness="1"
+                        VerticalAlignment="Bottom">
+                    <Image Source="{Binding Icon}"
+                           Stretch="UniformToFill"/>
+                </Border>
+            </Grid>
+
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                  ColumnDefinitions="110,*"
+                  RowSpacing="7"
+                  ColumnSpacing="8">
+                <StackPanel Grid.ColumnSpan="2"
+                            Orientation="Horizontal"
+                            Spacing="6"
+                            ToolTip.Tip="底色会用于时间轴对象显示；角色定位和技能默认目标会用于作战计划与文字轴导入。">
+                    <TextBlock Classes="section-title"
+                               Text="基础信息"/>
+                    <Border Width="16"
+                            Height="16"
+                            Margin="0,14,0,0"
+                            CornerRadius="8"
+                            BorderBrush="#9FB1C2"
+                            BorderThickness="1"
+                            VerticalAlignment="Top"
+                            ToolTip.Tip="底色会用于时间轴对象显示；角色定位和技能默认目标会用于作战计划与文字轴导入。">
+                        <TextBlock Text="?"
+                                   FontSize="11"
+                                   FontWeight="Bold"
+                                   Foreground="#9FB1C2"
+                                   TextAlignment="Center"
+                                   VerticalAlignment="Center"/>
+                    </Border>
+                </StackPanel>
+
+                <TextBlock Grid.Row="1"
+                           Classes="label"
+                           Text="底色 RGB"/>
+                <Grid Grid.Row="1"
+                      Grid.Column="1"
+                      ColumnDefinitions="54,54,54,34,12,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                      ColumnSpacing="6">
+                    <TextBox Classes="small"
+                             Tag="int:0:255:ColorR"
+                             TextChanged="OnNumericTextChanged"
+                             Text="{Binding ColorR, Mode=OneWay}"
+                             ToolTip.Tip="红色分量，范围 0-255。"/>
+                    <TextBox Grid.Column="1"
+                             Classes="small"
+                             Tag="int:0:255:ColorG"
+                             TextChanged="OnNumericTextChanged"
+                             Text="{Binding ColorG, Mode=OneWay}"
+                             ToolTip.Tip="绿色分量，范围 0-255。"/>
+                    <TextBox Grid.Column="2"
+                             Classes="small"
+                             Tag="int:0:255:ColorB"
+                             TextChanged="OnNumericTextChanged"
+                             Text="{Binding ColorB, Mode=OneWay}"
+                             ToolTip.Tip="蓝色分量，范围 0-255。"/>
+                    <Button Grid.Column="3"
+                            Classes="swatch"
+                            ToolTip.Tip="点击打开取色板。用于作战计划时间轴中的显示。">
+                        <Button.Flyout>
+                            <Flyout>
+                                <StackPanel Width="330"
+                                            Spacing="10">
+                                    <Grid ColumnDefinitions="*,54"
+                                          ColumnSpacing="10">
+                                        <TextBlock Text="选择底色"
+                                                   FontWeight="SemiBold"/>
+                                        <Border Grid.Column="1"
+                                                Height="24"
+                                                Background="{Binding PreviewBrush}"
+                                                BorderBrush="#506575"
+                                                BorderThickness="1"/>
+                                    </Grid>
+
+                                    <Grid RowDefinitions="Auto,Auto,Auto"
+                                          ColumnDefinitions="34,*,48"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="H"/>
+                                        <Grid Grid.Column="1">
+                                            <Border Height="8"
+                                                    VerticalAlignment="Center"
+                                                    CornerRadius="4">
+                                                <Border.Background>
+                                                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
+                                                        <GradientStop Color="#FF0000" Offset="0"/>
+                                                        <GradientStop Color="#FFFF00" Offset="0.166"/>
+                                                        <GradientStop Color="#00FF00" Offset="0.333"/>
+                                                        <GradientStop Color="#00FFFF" Offset="0.5"/>
+                                                        <GradientStop Color="#0000FF" Offset="0.666"/>
+                                                        <GradientStop Color="#FF00FF" Offset="0.833"/>
+                                                        <GradientStop Color="#FF0000" Offset="1"/>
+                                                    </LinearGradientBrush>
+                                                </Border.Background>
+                                            </Border>
+                                            <Slider Minimum="0" Maximum="360" Value="{Binding ColorHue, Mode=TwoWay}"/>
+                                        </Grid>
+                                        <TextBox Grid.Column="2"
+                                                 Classes="small"
+                                                 Tag="double:0:360:ColorHue"
+                                                 TextChanged="OnNumericTextChanged"
+                                                 Text="{Binding ColorHue, Mode=OneWay}"/>
+
+                                        <TextBlock Grid.Row="1" Classes="label" Text="S"/>
+                                        <Grid Grid.Row="1" Grid.Column="1">
+                                            <Border Height="8"
+                                                    VerticalAlignment="Center"
+                                                    CornerRadius="4"
+                                                    Background="{Binding SaturationSliderBrush}"/>
+                                            <Slider Minimum="0" Maximum="100" Value="{Binding ColorSaturation, Mode=TwoWay}"/>
+                                        </Grid>
+                                        <TextBox Grid.Row="1"
+                                                 Grid.Column="2"
+                                                 Classes="small"
+                                                 Tag="double:0:100:ColorSaturation"
+                                                 TextChanged="OnNumericTextChanged"
+                                                 Text="{Binding ColorSaturation, Mode=OneWay}"/>
+
+                                        <TextBlock Grid.Row="2" Classes="label" Text="V"/>
+                                        <Grid Grid.Row="2" Grid.Column="1">
+                                            <Border Height="8"
+                                                    VerticalAlignment="Center"
+                                                    CornerRadius="4"
+                                                    Background="{Binding ValueSliderBrush}"/>
+                                            <Slider Minimum="0" Maximum="100" Value="{Binding ColorValue, Mode=TwoWay}"/>
+                                        </Grid>
+                                        <TextBox Grid.Row="2"
+                                                 Grid.Column="2"
+                                                 Classes="small"
+                                                 Tag="double:0:100:ColorValue"
+                                                 TextChanged="OnNumericTextChanged"
+                                                 Text="{Binding ColorValue, Mode=OneWay}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Flyout>
+                        </Button.Flyout>
+                        <Border Margin="4"
+                                Background="{Binding PreviewBrush}"
+                                BorderBrush="#506575"
+                                BorderThickness="1"/>
+                    </Button>
+
+                    <Button Grid.Column="5" Classes="preset normal" Content="通常" Command="{Binding ApplyColorPresetCommand}" CommandParameter="通常"/>
+                    <Button Grid.Column="6" Classes="preset explosive" Content="爆发" Command="{Binding ApplyColorPresetCommand}" CommandParameter="爆发"/>
+                    <Button Grid.Column="7" Classes="preset piercing" Content="贯通" Command="{Binding ApplyColorPresetCommand}" CommandParameter="贯通"/>
+                    <Button Grid.Column="8" Classes="preset sonic" Content="分解" Command="{Binding ApplyColorPresetCommand}" CommandParameter="分解"/>
+                    <Button Grid.Column="9" Classes="preset mystic" Content="神秘" Command="{Binding ApplyColorPresetCommand}" CommandParameter="神秘"/>
+                    <Button Grid.Column="10" Classes="preset vibration" Content="振动" Command="{Binding ApplyColorPresetCommand}" CommandParameter="振动"/>
+                    <Button Grid.Column="11" Classes="preset alt" Content="备选" Command="{Binding ApplyColorPresetCommand}" CommandParameter="备选"/>
+                </Grid>
+
+                <TextBlock Grid.Row="2"
+                           Classes="label"
+                           Text="部署类型 / 定位"/>
+                <Grid Grid.Row="2"
+                      Grid.Column="1"
+                      ColumnDefinitions="78,78"
+                      ColumnSpacing="8">
+                    <ComboBox Width="78"
+                              ItemsSource="{Binding PositionOptions}"
+                              SelectedItem="{Binding Position, Mode=TwoWay}"/>
+                    <ComboBox Grid.Column="1"
+                              Width="78"
+                              ItemsSource="{Binding RoleOptions}"
+                              SelectedItem="{Binding Role, Mode=TwoWay}"/>
+                </Grid>
+
+                <TextBlock Grid.Row="3"
+                           Classes="label"
+                           Text="说明"/>
+                <TextBox Grid.Row="3"
+                         Grid.Column="1"
+                         MinWidth="700"
+                         Height="70"
+                         AcceptsReturn="True"
+                         TextWrapping="Wrap"
+                         Text="{Binding Note, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip.Tip="可填写技能使用说明、文本轴导入提示等。"/>
+            </Grid>
+
+            <StackPanel Spacing="7">
+                <TextBlock Classes="section-title" Text="技能信息"/>
+                <Grid ColumnDefinitions="110,100" ColumnSpacing="8">
+                    <TextBlock Classes="label" Text="EX技能数量" VerticalAlignment="Center"/>
+                    <NumericUpDown Grid.Column="1" Minimum="1" Maximum="4" Increment="1"
+                                   FormatString="0" Value="{Binding ExSkillCount, Mode=TwoWay}"
+                                   ToolTip.Tip="合法范围为 1–4。多EX时每种EX会保存独立类型、费用、前摇、持续时间和常用称呼；缩减数量后隐藏项仍会在当前编辑期间保留。"/>
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding ExSkills}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ExSkillEditorItemViewModel">
+                            <Border Classes="skill-card" Width="578">
+                                <StackPanel Spacing="8">
+                                    <WrapPanel Orientation="Horizontal">
+                                        <TextBlock Classes="label" Text="{Binding DisplayLabel}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                                   Width="44" Margin="0,0,8,0"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0" IsVisible="{Binding ShowCommonName}">
+                                            <TextBlock Classes="label" Text="常用称呼" VerticalAlignment="Center"/>
+                                            <TextBox Width="70" HorizontalAlignment="Left"
+                                                     Text="{Binding CommonName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                            <TextBlock Classes="label" Text="费用" VerticalAlignment="Center"/>
+                                            <NumericUpDown Classes="skill-cost" Minimum="0" Maximum="10" Increment="1" FormatString="0"
+                                                           Value="{Binding Cost, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <TextBlock Classes="label" Text="效果数量" VerticalAlignment="Center"/>
+                                            <NumericUpDown Width="100" Minimum="1" Maximum="5" Increment="1" FormatString="0"
+                                                           Value="{Binding EffectCount, Mode=TwoWay}"
+                                                           ToolTip.Tip="合法范围为 1–5。缩减数量后，隐藏效果会在当前编辑期间保留。"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                    <ItemsControl ItemsSource="{Binding Effects}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate x:DataType="vm:SkillEffectEditorItemViewModel">
+                                                <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                                        <TextBlock Classes="label" Text="类型" VerticalAlignment="Center"/>
+                                                        <ComboBox Width="72" ItemsSource="{Binding SkillTypeOptions}" SelectedItem="{Binding Type, Mode=TwoWay}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                                        <TextBlock Classes="label" Text="默认目标" VerticalAlignment="Center"/>
+                                                        <ComboBox Width="124" ItemsSource="{Binding DefaultTargetOptions}" SelectedItem="{Binding DefaultTarget, Mode=TwoWay}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                                        <TextBlock Classes="label" Text="前摇" VerticalAlignment="Center"/>
+                                                        <TextBox Width="56" Tag="effect-pre" TextChanged="OnClockTextChanged" LostFocus="OnSkillEffectClockLostFocus" Text="{Binding PreCastDisplay, Mode=OneWay}"/>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                                        <TextBlock Classes="label" Text="持续时间" VerticalAlignment="Center"/>
+                                                        <TextBox Width="56" Tag="effect-duration" TextChanged="OnClockTextChanged" LostFocus="OnSkillEffectClockLostFocus" Text="{Binding DurationDisplay, Mode=OneWay}"/>
+                                                    </StackPanel>
+                                                </WrapPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Border Classes="skill-card" Width="578" HorizontalAlignment="Left">
+                    <StackPanel Spacing="8">
+                        <WrapPanel Orientation="Horizontal">
+                            <TextBlock Classes="label" Text="NS" FontWeight="SemiBold"
+                                       Width="44" Margin="0,0,8,0"/>
+                            <StackPanel Orientation="Horizontal" Spacing="5">
+                                <TextBlock Classes="label" Text="CD" VerticalAlignment="Center"/>
+                                <TextBox Width="80"
+                                         TextChanged="OnClockTextChanged"
+                                         LostFocus="OnNormalCooldownLostFocus"
+                                         Text="{Binding NormalCooldownDisplay, Mode=OneWay}"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Spacing="5" Margin="12,0,0,0">
+                                <TextBlock Classes="label" Text="效果数量" VerticalAlignment="Center"/>
+                                <NumericUpDown Width="100" Minimum="1" Maximum="5" Increment="1" FormatString="0"
+                                               Value="{Binding NormalEffectCount, Mode=TwoWay}"
+                                               ToolTip.Tip="合法范围为 1–5。多个 NS 效果共用同一 CD。"/>
+                            </StackPanel>
+                        </WrapPanel>
+                        <ItemsControl ItemsSource="{Binding NormalEffects}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:SkillEffectEditorItemViewModel">
+                                    <WrapPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                            <TextBlock Classes="label" Text="类型" VerticalAlignment="Center"/>
+                                            <ComboBox Width="72" ItemsSource="{Binding SkillTypeOptions}" SelectedItem="{Binding Type, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                            <TextBlock Classes="label" Text="默认目标" VerticalAlignment="Center"/>
+                                            <ComboBox Width="124"
+                                                      ItemsSource="{Binding DefaultTargetOptions}"
+                                                      SelectedItem="{Binding DefaultTarget, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                            <TextBlock Classes="label" Text="前摇" VerticalAlignment="Center"/>
+                                            <TextBox Width="56" Tag="effect-pre" TextChanged="OnClockTextChanged" LostFocus="OnSkillEffectClockLostFocus" Text="{Binding PreCastDisplay, Mode=OneWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <TextBlock Classes="label" Text="持续时间" VerticalAlignment="Center"/>
+                                            <TextBox Width="56" Tag="effect-duration" TextChanged="OnClockTextChanged" LostFocus="OnSkillEffectClockLostFocus" Text="{Binding DurationDisplay, Mode=OneWay}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto"
+                  RowSpacing="7">
+                <TextBlock Classes="section-title"
+                           Text="学生特殊机制配置"/>
+                <Grid Grid.Row="1" ColumnDefinitions="120,*" ColumnSpacing="8">
+                    <TextBlock Classes="label" Text="机制模板" VerticalAlignment="Center"/>
+                    <ComboBox Grid.Column="1"
+                              ItemsSource="{Binding SpecialMechanicOptions}"
+                              SelectedItem="{Binding SelectedSpecialMechanic, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding DisplayName}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </Grid>
+                <TextBlock Grid.Row="2"
+                           Classes="muted"
+                           TextWrapping="Wrap"
+                           Text="下拉列表只负责生成默认模板。每条 rules[] 使用 type 区分 global_cost、ex_card_order、ex_cost；程序不读取模板名称或 rule_id。全局费用规则允许自由配置，后两类仅使用 character 参数并留待后续功能消费。"/>
+                <TextBox Grid.Row="3"
+                         MinHeight="120"
+                         AcceptsReturn="True"
+                         TextWrapping="NoWrap"
+                         Text="{Binding MechanicsJson, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         ToolTip.Tip="global_cost 参数：effect=recovery_rate/direct_cost；activation=always/ex_buff/battle_start；target=self/all_students；operation=flat/ratio；value=数值；stacking=sum/max；stack_group=同组标识。ex_card_order 与 ex_cost 仅使用 character。"/>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

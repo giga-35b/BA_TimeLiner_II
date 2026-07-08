@@ -1,0 +1,775 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:BATL2.Desktop.ViewModels"
+             xmlns:controls="using:BATL2.Desktop.Controls"
+             x:Class="BATL2.Desktop.Views.MissionPageView"
+             x:DataType="vm:MainWindowViewModel"
+             Focusable="True">
+
+    <UserControl.Resources>
+        <DataTemplate x:Key="TimelineSelectionEditorTemplate" x:DataType="vm:MissionPageViewModel">
+            <StackPanel Spacing="7">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Text="{Binding SelectedTimelineTitle}"
+                               FontWeight="SemiBold"
+                               FontSize="14"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Column="1" Content="🗑 删除" Padding="8,1" MinHeight="24"
+                            Foreground="#EF5350"
+                            Click="OnDeleteTimelineEditorClick"/>
+                </Grid>
+                <TextBlock Classes="label" Text="倒计时(s)"/>
+                <TextBox Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
+                         TextChanged="OnClockTextChanged"
+                         LostFocus="OnSelectedClockLostFocus"/>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasEnd}" Spacing="4">
+                    <TextBlock Classes="label" Text="结束倒计时(s)"/>
+                    <TextBox Text="{Binding SelectedTimelineEndTimeText, Mode=TwoWay}"
+                             Tag="selected-end"
+                             TextChanged="OnClockTextChanged"
+                             LostFocus="OnSelectedClockLostFocus"/>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasExOption}" Spacing="4">
+                    <TextBlock Classes="label" Text="EX类型"/>
+                    <ComboBox ItemsSource="{Binding ExOptionChoices}"
+                              SelectedItem="{Binding SelectedTimelineExOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:ExOptionChoiceViewModel">
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasValue}" Spacing="4">
+                    <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}"/>
+                    <TextBox Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"/>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasTarget}" Spacing="4">
+                    <TextBlock Classes="label" Text="目标"/>
+                    <ComboBox ItemsSource="{Binding TargetOptions}"
+                              SelectedItem="{Binding SelectedTimelineTargetOption, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="vm:TargetOptionViewModel">
+                                <TextBlock Text="{Binding Label}"/>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasNote}" Spacing="4">
+                    <TextBlock Classes="label" Text="备注/内容"/>
+                    <TextBox Text="{Binding SelectedTimelineNote, Mode=TwoWay}"
+                             TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52"/>
+                </StackPanel>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+            <Setter Property="Margin" Value="0,0,0,7"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style Selector="ComboBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#4C6579"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="12,3"/>
+        </Style>
+        <Style Selector="Border.section">
+            <Setter Property="BorderBrush" Value="#2D3944"/>
+            <Setter Property="BorderThickness" Value="0,0,0,1"/>
+            <Setter Property="Padding" Value="0,0,0,12"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+        </Style>
+        <Style Selector="Border.drag-source">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#5F8199"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="3"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label, Window.light TextBlock.muted">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.section-title">
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+        <Style Selector="Window.light TextBox, Window.light ComboBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+        <Style Selector="Window.light Border.drag-source TextBlock">
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+        <Style Selector="Window.light Border.drag-source">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+        <Style Selector="Window.light Border.section">
+            <Setter Property="BorderBrush" Value="#809DB4C3"/>
+        </Style>
+        <Style Selector="Border.sidebar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#2D3944"/>
+        </Style>
+        <Style Selector="Window.light Border.sidebar">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="#8EB7CE"/>
+        </Style>
+        <Style Selector="Border.editor-overlay">
+            <Setter Property="Background" Value="#F01D2034"/>
+            <Setter Property="BorderBrush" Value="#6D8799"/>
+        </Style>
+        <Style Selector="Border.timeline-shell">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#2D3944"/>
+        </Style>
+        <Style Selector="Window.light Border.timeline-shell">
+            <Setter Property="Background" Value="#E6F4F9"/>
+            <Setter Property="BorderBrush" Value="#739AAF"/>
+        </Style>
+        <Style Selector="Window.light Border.editor-overlay">
+            <Setter Property="Background" Value="#F5FFFFFF"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+    </UserControl.Styles>
+
+    <Grid ColumnDefinitions="360,*">
+        <Border Classes="sidebar"
+                BorderThickness="0,0,1,0">
+            <TabControl Background="Transparent">
+                <TabItem Header="设置/编辑">
+                    <ScrollViewer>
+                        <StackPanel Margin="14"
+                                    Spacing="0">
+                            <Border Classes="section">
+                                <StackPanel Spacing="9">
+                                    <TextBlock Classes="section-title" Text="作战计划文件"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="读取"
+                                                Click="OnOpenMissionFileClick"
+                                                Margin="0,0,8,8"
+                                                ToolTip.Tip="默认从 ./plan_files/ 读取作战计划 JSON 或旧版 CSV 文件。"/>
+                                        <Button Content="保存"
+                                                Click="OnSaveMissionClick"
+                                                Margin="0,0,8,8"
+                                                ToolTip.Tip="保存到 ./plan_files/。"/>
+                                        <Button Content="打开文件夹"
+                                                Click="OnOpenMissionFolderClick"
+                                                Margin="0,0,8,8"
+                                                ToolTip.Tip="打开作战计划目录 ./plan_files/。"/>
+                                        <Button Content="重置"
+                                                Click="OnResetMissionClick"
+                                                Foreground="#FF8A8A"
+                                                Margin="0,0,0,8"/>
+                                    </WrapPanel>
+                                    <TextBox Text="{Binding Mission.SourcePath}"
+                                             IsReadOnly="True"
+                                             TextWrapping="Wrap"
+                                             ToolTip.Tip="当前作战计划来源路径。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="关卡设置"/>
+                                    <Grid ColumnDefinitions="110,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="关卡文件"/>
+                                        <Button Grid.Column="1"
+                                                Content="读取关卡文件"
+                                                HorizontalAlignment="Left"
+                                                Click="OnOpenStageFileClick"/>
+
+                                        <TextBlock Grid.Row="1" Classes="label" Text="保存文件名"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1"
+                                                 Text="{Binding Mission.MissionFileName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 ToolTip.Tip="无需填写 .json 后缀。"/>
+
+                                        <TextBlock Grid.Row="2" Classes="label" Text="关卡信息"/>
+                                        <TextBox Grid.Row="2"
+                                                 Grid.Column="1"
+                                                 IsReadOnly="True"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 MinHeight="112"
+                                                 Text="{Binding Mission.StageInformationText}"
+                                                 ToolTip.Tip="{Binding Mission.StageSourcePath}"/>
+
+                                        <TextBlock Grid.Row="3" Classes="label" Text="费用上限"/>
+                                        <TextBox Grid.Row="3"
+                                                 Grid.Column="1"
+                                                 Text="{Binding Mission.MissionMaxCost, Mode=OneWay, StringFormat={}{0:0.0}}"
+                                                 TextChanged="OnMaxCostTextChanged"
+                                                 LostFocus="OnMaxCostLostFocus"
+                                                 ToolTip.Tip="一般战斗可选：10、10.5、11；制约解除决战可选：20、20.5、21、21.5、22。"/>
+
+                                        <TextBlock Grid.Row="4" Classes="label" Text="计划备注"/>
+                                        <TextBox Grid.Row="4"
+                                                 Grid.Column="1"
+                                                 Height="64"
+                                                 AcceptsReturn="True"
+                                                 TextWrapping="Wrap"
+                                                 Text="{Binding Mission.MissionNote, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="学生编辑"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="添加学生" Click="OnOpenStudentSelectionClick" Margin="0,0,8,8"/>
+                                        <Button Content="替换学生" Click="OnOpenStudentReplacementClick" Margin="0,0,8,8"/>
+                                        <Button Content="清空学生" Click="OnClearStudentsClick"
+                                                Foreground="#EF5350" Margin="0,0,8,8"/>
+                                        <Button Content="导出学生至本地" Click="OnExportStudentsClick" Margin="0,0,0,8"/>
+                                    </WrapPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="实操辅助"/>
+                                    <Button Content="显示实操参考面板"
+                                            IsEnabled="False"
+                                            HorizontalAlignment="Left"/>
+                                    <Button Content="显示实操模拟"
+                                            IsEnabled="False"
+                                            HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="控制台">
+                    <ScrollViewer>
+                        <StackPanel Margin="14"
+                                    Spacing="0">
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="回费速度"/>
+                                    <Grid ColumnDefinitions="104,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="倒计时(s)"/>
+                                        <TextBox Grid.Column="1"
+                                                 Tag="time:recovery"
+                                                 Text="{Binding Mission.RecoveryNodeTimeDisplay, Mode=OneWay}"
+                                                 TextChanged="OnTimelineNumericTextChanged"
+                                                 LostFocus="OnTimelineNumericLostFocus"/>
+                                        <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="label" Text="回费速度"/>
+                                        <WrapPanel Grid.Row="2" Grid.ColumnSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <TextBlock Text="(" VerticalAlignment="Center"/>
+                                            <TextBox Width="48" Tag="recovery-formula:units"
+                                                     Text="{Binding Mission.RecoveryUnitCount, Mode=OneWay}"
+                                                     TextChanged="OnRecoveryFormulaTextChanged"
+                                                     LostFocus="OnRecoveryFormulaLostFocus"/>
+                                            <TextBlock Text=" × 700 + " VerticalAlignment="Center"/>
+                                            <TextBox Width="72" Tag="recovery-formula:flat"
+                                                     Text="{Binding Mission.RecoveryFlatAmount, Mode=OneWay}"
+                                                     TextChanged="OnRecoveryFormulaTextChanged"
+                                                     LostFocus="OnRecoveryFormulaLostFocus"/>
+                                            <TextBlock Text=") × (1 + " VerticalAlignment="Center"/>
+                                            <TextBox Width="70" Tag="recovery-formula:percent"
+                                                     Text="{Binding Mission.RecoveryPercent, Mode=OneWay, StringFormat={}{0:0.0##}}"
+                                                     TextChanged="OnRecoveryFormulaTextChanged"
+                                                     LostFocus="OnRecoveryFormulaLostFocus"/>
+                                            <TextBlock Text="%) = " VerticalAlignment="Center"/>
+                                            <TextBox Width="82" Tag="recovery-formula:result"
+                                                     Text="{Binding Mission.RecoveryResult, Mode=OneWay}"
+                                                     TextChanged="OnRecoveryFormulaTextChanged"
+                                                     LostFocus="OnRecoveryFormulaLostFocus"/>
+                                        </WrapPanel>
+                                        <StackPanel Grid.Row="3" Grid.ColumnSpan="2" Orientation="Horizontal" Spacing="8">
+                                            <Button Content="一键自动设置"
+                                                    Click="OnAutomaticallySetCostTimelineClick"
+                                                    ToolTip.Tip="按学生人数、技能等级、EX 时间及学生文件中的特殊机制重建费用轴；会替换现有回费节点与费用增减事件，可撤销。"/>
+                                            <Button Content="添加回费节点" Click="OnAddCostCheckpointClick"/>
+                                            <Border Classes="drag-source" Tag="recovery"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="{Binding Mission.RecoveryResult, StringFormat=拖动回费 {0}}"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="圆形节点；用于设置从该时刻起采用的回费速度。"
+                                               Classes="muted" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="自动吸附"/>
+                                    <TextBlock Text="{Binding Mission.SnapSeconds, StringFormat=当前吸附幅度：{0:0.###}s}"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Content="撤销" Click="OnUndoSkillEditClick"/>
+                                        <Button Content="重做" Click="OnRedoSkillEditClick"/>
+                                    </StackPanel>
+                                    <TextBlock Text="仅拖动时生效；随时间轴缩放自动切换 1s、0.5s、0.1s 或 0.033s（1帧）。"
+                                               Classes="muted"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section timeline-editor"
+                                    IsVisible="{Binding Mission.HasSelectedTimelineObject}">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="选中对象编辑"/>
+                                    <ContentControl Content="{Binding Mission}"
+                                                    ContentTemplate="{StaticResource TimelineSelectionEditorTemplate}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="费用增减"/>
+                                    <Grid ColumnDefinitions="104,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="倒计时(s)"/>
+                                        <TextBox Grid.Column="1"
+                                                 Tag="time:direct"
+                                                 Text="{Binding Mission.DirectChangeTimeDisplay, Mode=OneWay}"
+                                                 TextChanged="OnTimelineNumericTextChanged"
+                                                 LostFocus="OnTimelineNumericLostFocus"/>
+                                        <TextBlock Grid.Row="1" Classes="label" Text="增减值"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1"
+                                                 Tag="signed:direct"
+                                                 Text="{Binding Mission.DirectChangeAmount, Mode=OneWay, StringFormat={}{0:0.####}}"
+                                                 TextChanged="OnTimelineNumericTextChanged"
+                                                 LostFocus="OnTimelineNumericLostFocus"/>
+                                        <TextBlock Grid.Row="2" Classes="label" Text="备注"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1"
+                                                 Text="{Binding Mission.DirectChangeNote, Mode=TwoWay}"
+                                                 TextWrapping="Wrap"/>
+                                        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                            <Button Content="添加费用增减" Click="OnAddDirectCostChangeClick"/>
+                                            <Border Classes="drag-source" Tag="direct"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="{Binding Mission.DirectChangeAmount, StringFormat=拖动费用 {0:+0.####;-0.####;0}}"/>
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="正三角形事件；正值增加费用，负值减少费用。"
+                                               Classes="muted" TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="关卡事件编辑"/>
+                                    <Grid ColumnDefinitions="104,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="开始倒计时(s)"/>
+                                        <TextBox Grid.Column="1"
+                                                 Tag="time:event-start"
+                                                 Text="{Binding Mission.EventStartDisplay, Mode=OneWay}"
+                                                 TextChanged="OnTimelineNumericTextChanged"
+                                                 LostFocus="OnTimelineNumericLostFocus"/>
+                                        <TextBlock Grid.Row="1" Classes="label" Text="结束倒计时(s)"/>
+                                        <TextBox Grid.Row="1" Grid.Column="1"
+                                                 Tag="time:event-end"
+                                                 Text="{Binding Mission.EventEndDisplay, Mode=OneWay}"
+                                                 TextChanged="OnTimelineNumericTextChanged"
+                                                 LostFocus="OnTimelineNumericLostFocus"/>
+                                        <TextBlock Grid.Row="2" Classes="label" Text="内容"/>
+                                        <TextBox Grid.Row="2" Grid.Column="1"
+                                                 Text="{Binding Mission.EventNote, Mode=TwoWay}"
+                                                 TextWrapping="Wrap"/>
+                                        <Button Grid.Row="3" Grid.Column="1"
+                                                Content="添加事件"
+                                                HorizontalAlignment="Left"
+                                                Click="OnAddMissionEventClick"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="关卡机制"/>
+                                    <Grid ColumnDefinitions="104,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="机制"/>
+                                        <ComboBox Grid.Column="1"
+                                                  ItemsSource="{Binding Mission.StageMechanicChoices}"
+                                                  SelectedItem="{Binding Mission.SelectedStageMechanicChoice, Mode=TwoWay}"
+                                                  IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
+                                        <TextBlock Grid.Row="1" Classes="label" Text="变化点"
+                                                   IsVisible="{Binding Mission.IsStageMechanicPointSelected}"/>
+                                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                                    IsVisible="{Binding Mission.IsStageMechanicPointSelected}">
+                                            <TextBox x:Name="StageMechanicPointTimeTextBox"
+                                                     Width="96"
+                                                     Tag="time:stage-point"
+                                                     Text="{Binding Mission.StageMechanicPointTimeDisplay, Mode=OneWay}"
+                                                     TextChanged="OnTimelineNumericTextChanged"
+                                                     LostFocus="OnTimelineNumericLostFocus"/>
+                                            <Button Content="添加点"
+                                                    Click="OnAddStageMechanicPointClick"
+                                                    IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="2" Classes="label" Text="时间段"
+                                                   IsVisible="{Binding Mission.IsStageMechanicIntervalSelected}"/>
+                                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                                    IsVisible="{Binding Mission.IsStageMechanicIntervalSelected}">
+                                            <TextBox x:Name="StageMechanicIntervalStartTextBox"
+                                                     Width="96"
+                                                     Tag="time:stage-interval-start"
+                                                     Text="{Binding Mission.StageMechanicIntervalStartDisplay, Mode=OneWay}"
+                                                     TextChanged="OnTimelineNumericTextChanged"
+                                                     LostFocus="OnTimelineNumericLostFocus"/>
+                                            <TextBlock VerticalAlignment="Center" Text="至"/>
+                                            <TextBox x:Name="StageMechanicIntervalEndTextBox"
+                                                     Width="96"
+                                                     Tag="time:stage-interval-end"
+                                                     Text="{Binding Mission.StageMechanicIntervalEndDisplay, Mode=OneWay}"
+                                                     TextChanged="OnTimelineNumericTextChanged"
+                                                     LostFocus="OnTimelineNumericLostFocus"/>
+                                            <Button Content="添加区间"
+                                                    Click="OnAddStageMechanicIntervalClick"
+                                                    IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Row="3" Classes="label" Text="备注"/>
+                                        <TextBox Grid.Row="3" Grid.Column="1"
+                                                 Text="{Binding Mission.StageMechanicNote, Mode=TwoWay}"
+                                                 TextWrapping="Wrap"/>
+                                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2"
+                                                   Classes="muted"
+                                                   Text="机制变化点会显示在时间轴的关卡机制行中；固定持续时间机制拖动时会保持起止间隔。"
+                                                   TextWrapping="Wrap"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="学生技能控制"/>
+                                    <Grid ColumnDefinitions="104,*"
+                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="学生"/>
+                                        <ItemsControl Grid.Column="1" ItemsSource="{Binding Mission.StudentSkillChoices}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <WrapPanel Orientation="Horizontal"/>
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:MissionStudentChoiceViewModel">
+                                                    <Button Width="32" Height="32" Padding="0" Margin="0,0,8,8"
+                                                            Tag="{Binding Id}" Click="OnSelectSkillStudentClick"
+                                                            BorderBrush="{Binding BorderBrush}" BorderThickness="2"
+                                                            ToolTip.Tip="{Binding DisplayName}">
+                                                        <Border Width="32" Height="32"
+                                                                Background="{Binding BackgroundBrush}"
+                                                                BorderBrush="{Binding BorderBrush}"
+                                                                BorderThickness="2">
+                                                            <Image Source="{Binding Icon}" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                    </Button>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Grid.Row="1" Classes="label" Text="倒计时(s)"/>
+                                        <TextBox Grid.Row="1"
+                                                 Grid.Column="1"
+                                                 Text="{Binding Mission.SkillTimeDisplay, Mode=OneWay}"
+                                                 TextChanged="OnSkillTimeTextChanged"
+                                                 LostFocus="OnSkillTimeLostFocus"
+                                                 ToolTip.Tip="输入游戏内倒计时；直接添加仅按帧修正，拖动时才应用吸附幅度。"/>
+
+                                        <TextBlock Grid.Row="2" Classes="label" Text="EX类型"
+                                                   IsVisible="{Binding Mission.HasMultipleEx}"/>
+                                        <ItemsControl Grid.Row="2" Grid.Column="1"
+                                                      IsVisible="{Binding Mission.HasMultipleEx}"
+                                                      ItemsSource="{Binding Mission.ExOptionChoices}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ExOptionChoiceViewModel">
+                                                    <RadioButton Content="{Binding Label}" GroupName="SkillExOption"
+                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                 Tag="{Binding}" Click="OnSelectExOptionClick"
+                                                                 Margin="0,0,10,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Grid.Row="3" Classes="label" Text="EX费用"/>
+                                        <TextBox Grid.Row="3"
+                                                 Grid.Column="1"
+                                                 Tag="0:10"
+                                                 TextChanged="OnUnsignedIntegerTextChanged"
+                                                 LostFocus="OnSkillExCostLostFocus"
+                                                 Text="{Binding Mission.SkillExCost, Mode=OneWay}"
+                                                 ToolTip.Tip="本次 EX 使用的费用，范围 0-10。"/>
+
+                                        <TextBlock Grid.Row="4" Classes="label" Text="效果"
+                                                   IsVisible="{Binding Mission.HasMultipleExEffects}"/>
+                                        <ItemsControl Grid.Row="4" Grid.Column="1"
+                                                      IsVisible="{Binding Mission.HasMultipleExEffects}"
+                                                      ItemsSource="{Binding Mission.ExEffectChoices}">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate><WrapPanel Orientation="Horizontal"/></ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:ExEffectChoiceViewModel">
+                                                    <RadioButton Content="{Binding Label}" GroupName="SkillExEffect"
+                                                                 IsChecked="{Binding IsSelected, Mode=OneWay}"
+                                                                 Tag="{Binding}" Click="OnSelectExEffectClick"
+                                                                 Margin="0,0,10,0"/>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+
+                                        <TextBlock Grid.Row="5" Classes="label" Text="目标"/>
+                                        <ComboBox Grid.Row="5"
+                                                  Grid.Column="1"
+                                                  ItemsSource="{Binding Mission.TargetOptions}"
+                                                  SelectedItem="{Binding Mission.SelectedTargetOption, Mode=TwoWay}">
+                                            <ComboBox.ItemTemplate>
+                                                <DataTemplate x:DataType="vm:TargetOptionViewModel">
+                                                    <TextBlock Text="{Binding Label}"/>
+                                                </DataTemplate>
+                                            </ComboBox.ItemTemplate>
+                                        </ComboBox>
+
+                                        <TextBlock Grid.Row="6" Classes="label" Text="技能"/>
+                                        <WrapPanel Grid.Row="6"
+                                                   Grid.Column="1"
+                                                   Orientation="Horizontal">
+                                            <Button Content="添加EX"
+                                                    Margin="0,0,8,8"
+                                                    Click="OnAddExClick"/>
+                                            <Button Content="添加NS"
+                                                    Margin="0,0,8,8"
+                                                    Click="OnAddNsClick"/>
+                                            <Border Classes="drag-source" Tag="ex" Margin="0,0,8,8"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="{Binding Mission.SkillExCost, StringFormat=EX {0}}"/>
+                                            </Border>
+                                            <Border Classes="drag-source" Tag="ex-minus-one" Margin="0,0,8,8"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="{Binding Mission.SkillExMinusOneCost, StringFormat=EX -1 → {0}}"/>
+                                            </Border>
+                                            <Border Classes="drag-source" Tag="ex-half" Margin="0,0,8,8"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="{Binding Mission.SkillExHalfCost, StringFormat=EX 半费 → {0}}"/>
+                                            </Border>
+                                            <Border Classes="drag-source" Tag="ns" Margin="0,0,8,8"
+                                                    PointerPressed="OnCreateDragPointerPressed"
+                                                    PointerMoved="OnCreateDragPointerMoved"
+                                                    PointerReleased="OnCreateDragPointerReleased"
+                                                    PointerCaptureLost="OnCreateDragPointerCaptureLost">
+                                                <TextBlock Text="NS"/>
+                                            </Border>
+                                        </WrapPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Mission.SelectedStudentSummary}"
+                                               Classes="muted"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+
+                <TabItem Header="作业导入">
+                    <ScrollViewer>
+                        <StackPanel Margin="14"
+                                    Spacing="0">
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="文字轴原文"/>
+                                    <TextBox MinHeight="190"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             Text="{Binding Mission.TextAxisImportText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             PlaceholderText="把作业文字轴粘贴到这里。没有角色清单/站位/选牌时，会使用当前作战计划中的队伍和顺序作为上下文。"/>
+                                    <TextBlock Classes="muted"
+                                               Text="初版会识别倒计时、费用触发、AUTO/最速/即、括号目标、连续释放和简单重复；低置信项会标记为需确认。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="简称映射确认与额外说明"/>
+                                    <TextBlock Classes="muted"
+                                               Text="从正式技能轴行里提取疑似学生/EX简称。需要介入时会弹窗确认；关闭后也可以从这里重新打开。"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="刷新并打开"
+                                                Click="OnRefreshTextAxisPreprocessClick"
+                                                Margin="0,0,8,8"/>
+                                        <Button Content="打开简称映射"
+                                                Click="OnOpenTextAxisAliasMappingClick"
+                                                Margin="0,0,8,8"/>
+                                    </WrapPanel>
+                                    <TextBlock Classes="label" Text="额外说明（供LLM使用）"/>
+                                    <TextBox MinHeight="84"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             Text="{Binding Mission.TextAxisAdditionalInstructions, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             PlaceholderText="可填写主C、特殊断句、操作习惯或本作业独有规则；内容会作为高优先级提示交给 LLM。"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="LLM 配置"/>
+                                    <CheckBox Content="使用 LLM 辅助解析（推荐）"
+                                              IsChecked="{Binding Mission.TextAxisUseLlm, Mode=TwoWay}"/>
+                                    <Grid ColumnDefinitions="84,*"
+                                          RowDefinitions="Auto,Auto"
+                                          RowSpacing="8"
+                                          ColumnSpacing="8">
+                                        <TextBlock Classes="label" Text="模型"/>
+                                        <ComboBox Grid.Column="1"
+                                                  ItemsSource="{Binding Mission.TextAxisModelOptions}"
+                                                  SelectedItem="{Binding Mission.TextAxisModel, Mode=TwoWay}"/>
+                                        <TextBlock Grid.Row="1" Classes="label" Text="API Key"/>
+                                        <TextBox Grid.Row="1"
+                                                 Grid.Column="1"
+                                                 PasswordChar="●"
+                                                 Text="{Binding Mission.TextAxisApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                 PlaceholderText="DeepSeek API Key，仅在本次运行中使用"/>
+                                    </Grid>
+                                    <CheckBox Content="记住 API Key"
+                                              IsChecked="{Binding Mission.TextAxisRememberApiKey, Mode=TwoWay}"/>
+                                    <WrapPanel Orientation="Horizontal">
+                                        <Button Content="解析作业"
+                                                Click="OnParseTextAxisImportClick"
+                                                Margin="0,0,8,8"/>
+                                        <Button Content="查看LLM调试信息"
+                                                Click="OnShowTextAxisDebugClick"
+                                                Margin="0,0,8,8"/>
+                                    </WrapPanel>
+                                    <TextBlock Classes="muted"
+                                               Text="{Binding Mission.TextAxisImportStatus}"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="解析摘要"/>
+                                    <TextBox Text="{Binding Mission.TextAxisImportSummary}"
+                                             IsReadOnly="True"
+                                             AcceptsReturn="True"
+                                             TextWrapping="Wrap"
+                                             MinHeight="84"/>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Classes="section">
+                                <StackPanel Spacing="8">
+                                    <TextBlock Classes="section-title" Text="候选项预览"/>
+                                    <TextBlock Classes="muted"
+                                               Text="解析完成后会弹窗预览候选项；关闭后也可以从这里重新打开并导入。"/>
+                                    <Button Content="打开候选项预览/导入"
+                                            Click="OnOpenTextAxisCandidatePreviewClick"
+                                            HorizontalAlignment="Left"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
+            </TabControl>
+        </Border>
+
+        <Grid Grid.Column="1"
+              RowDefinitions="*"
+              Margin="18">
+            <Border Classes="timeline-shell"
+                    BorderThickness="1">
+                <Grid RowDefinitions="*,32"
+                      ColumnDefinitions="80,*">
+                    <controls:TimelineCanvas x:Name="MissionTimeline"
+                                             Grid.Row="0"
+                                             Grid.ColumnSpan="2"
+                                             Model="{Binding Mission.Timeline}"
+                                             HideOtherUnits="{Binding Mission.HideOtherUnits, Mode=TwoWay}"/>
+                    <Border x:Name="TimelineEditorOverlay"
+                            Classes="timeline-editor editor-overlay"
+                            Grid.Row="0"
+                            Grid.ColumnSpan="2"
+                            ZIndex="20"
+                            Width="300"
+                            MaxHeight="430"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            IsVisible="False"
+                            BorderThickness="1"
+                            CornerRadius="5"
+                            Padding="12">
+                        <ScrollViewer>
+                            <ContentControl Content="{Binding Mission}"
+                                            ContentTemplate="{StaticResource TimelineSelectionEditorTemplate}"/>
+                        </ScrollViewer>
+                    </Border>
+                    <ScrollBar x:Name="TimelineHorizontalScrollBar"
+                               Grid.Row="1"
+                               Grid.ColumnSpan="2"
+                               Orientation="Horizontal"
+                               Margin="145,5,18,5"/>
+                </Grid>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.14",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "misaki_swimsuit_example",
+    "FileName": "misaki_swimsuit_example",
+    "DisplayName": "美咲（泳装）",
+    "ImagePath": "texture_files\\student_icons\\Misaki_Swimsuit_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 6,
+    "ExType": "Damage",
+    "ExPreCast": {
+      "Value": 126,
+      "TotalSeconds": 4.2
+    },
+    "ExDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalType": "Damage",
+    "NormalCooldown": {
+      "Value": 1050,
+      "TotalSeconds": 35
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "前摇按4.2s算，实际时间会根据弹道长度变更",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Special",
+    "Role": "MainC",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "水美咲 水玉玉"
+  }
+}

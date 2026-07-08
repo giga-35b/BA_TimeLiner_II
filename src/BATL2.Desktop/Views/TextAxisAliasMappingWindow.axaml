@@ -1,0 +1,123 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        x:Class="BATL2.Desktop.Views.TextAxisAliasMappingWindow"
+        x:DataType="vm:MissionPageViewModel"
+        Title="简称映射确认与额外说明"
+        Width="820"
+        Height="560"
+        MinWidth="560"
+        MinHeight="420"
+        WindowStartupLocation="CenterOwner">
+
+    <Window.Styles>
+        <Style Selector="TextBlock.section-title">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+        </Style>
+        <Style Selector="TextBlock.label">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="TextBox, ComboBox">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="MinHeight" Value="28"/>
+        </Style>
+        <Style Selector="Button">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+            <Setter Property="BorderBrush" Value="#4C6579"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Padding" Value="12,3"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.label, Window.light TextBlock.muted">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light TextBox, Window.light ComboBox">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="Foreground" Value="#183244"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button">
+            <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,*,Auto"
+          Margin="18"
+          RowSpacing="12">
+        <StackPanel Spacing="6">
+            <TextBlock Classes="section-title" Text="简称映射确认与额外说明"/>
+            <TextBlock Classes="muted"
+                       Text="这里列出正式技能轴里高频出现、疑似表示某个学生 EX 的简称。确认后会作为高优先级提示交给 LLM。"/>
+            <Button Content="添加映射"
+                    HorizontalAlignment="Left"
+                    Click="OnAddMappingClick"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1">
+            <ItemsControl ItemsSource="{Binding TextAxisAliasMappings}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TextAxisAliasMappingViewModel">
+                        <Border BorderBrush="#40586B"
+                                BorderThickness="0,0,0,1"
+                                Padding="0,8">
+                            <StackPanel Spacing="6">
+                                <TextBox Width="160"
+                                         HorizontalAlignment="Left"
+                                         Text="{Binding Term, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                         PlaceholderText="原文简称"/>
+                                <TextBlock Classes="muted"
+                                           IsVisible="{Binding HasExamples}"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding ExamplesText, StringFormat=出现位置：{0}}"/>
+                                <WrapPanel Orientation="Horizontal">
+                                    <TextBlock Classes="label"
+                                               Text="{Binding CountLabel}"
+                                               Margin="0,0,8,6"/>
+                                    <ComboBox Width="260"
+                                              Margin="0,0,8,6"
+                                              ItemsSource="{Binding Options}"
+                                              SelectedItem="{Binding SelectedOption, Mode=TwoWay}"/>
+                                    <TextBox Width="120"
+                                             Margin="0,0,8,6"
+                                             IsVisible="{Binding IsCustomSelected}"
+                                             Text="{Binding CustomText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                             PlaceholderText="自定义说明"
+                                             ToolTip.Tip="当这个词不是固定的某个 EX、但你希望 LLM 理解它的含义时使用。例：这里的“蓄”表示爱丽丝（武装）的充能 EX。"/>
+                                    <Button Content="删除"
+                                            Margin="0,0,8,6"
+                                            Foreground="#FF6B6B"
+                                            Click="OnDeleteMappingClick"/>
+                                </WrapPanel>
+                                <TextBlock Classes="muted"
+                                           TextWrapping="Wrap"
+                                           Text="{Binding Summary}"/>
+                            </StackPanel>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <StackPanel Grid.Row="2"
+                    Orientation="Horizontal"
+                    HorizontalAlignment="Right"
+                    Spacing="10">
+            <Button Content="取消" MinWidth="76" Click="OnCancelClick"/>
+            <Button Content="确认" MinWidth="76" Click="OnConfirmClick"/>
+        </StackPanel>
+    </Grid>
+</Window>

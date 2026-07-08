@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.0",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "minori_example",
+    "FileName": "minori_example",
+    "DisplayName": "实梨",
+    "ImagePath": "texture_files\\student_icons\\Minori_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 4,
+    "ExType": "Damage",
+    "ExPreCast": {
+      "Value": 90,
+      "TotalSeconds": 3
+    },
+    "ExDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalType": "Damage",
+    "NormalCooldown": {
+      "Value": 750,
+      "TotalSeconds": 25
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "前摇按3s算，实际时间会根据弹道长度变更",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_cost\",\r\n      \"parameters\": {\r\n        \"ex_index\": 1,\r\n        \"max_extra_cost\": 3\r\n      }\r\n    }\r\n  ]\r\n}",
+    "SpecialMechanicId": "variable_extra_ex_cost",
+    "Position": "Special",
+    "Role": "MainC",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "工头"
+  }
+}

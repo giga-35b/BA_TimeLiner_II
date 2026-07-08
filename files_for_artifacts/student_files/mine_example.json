@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.1",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "mine_example",
+    "FileName": "mine_example",
+    "DisplayName": "美祢",
+    "ImagePath": "texture_files\\student_icons\\Mine_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 4,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 45,
+      "TotalSeconds": 1.5
+    },
+    "ExDuration": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 900,
+      "TotalSeconds": 30
+    },
+    "Note": "EX脱手后1.5s挂上EX自身buff，再之后12s左右挂上NS附加buff\n使用方法：设好EX后，在EX释放时间的13.5s左右后设置NS\r\n因为ns受平a和换弹影响，因此不提供自动设置",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Tank",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "团长"
+  }
+}

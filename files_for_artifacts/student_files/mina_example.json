@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.1",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "mina_example",
+    "FileName": "mina_example",
+    "DisplayName": "南",
+    "ImagePath": "texture_files\\student_icons\\Mina_Icon.png",
+    "ColorR": 146,
+    "ColorG": 1,
+    "ColorB": 9,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 74,
+      "TotalSeconds": 2.466666666666667
+    },
+    "ExDuration": {
+      "Value": 1500,
+      "TotalSeconds": 50
+    },
+    "NormalType": "Damage",
+    "NormalCooldown": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "Note": "EX技能总共3hit，最后一次hit挂db，因此前摇按“技能扣费到挂上db的时间差”计",
+    "MechanicsJson": "{\"schema_version\":1,\"rules\":[]}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "Support",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "发哥"
+  }
+}

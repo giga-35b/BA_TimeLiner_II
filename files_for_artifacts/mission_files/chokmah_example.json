@@ -1,0 +1,23 @@
+{
+  "app_version": "0.5.5",
+  "schema_version": 1,
+  "file_name": "chokmah_example",
+  "main_enemy_name": "获刻玛",
+  "main_enemy_image_path": "texture_files\\enemy_icons\\Chokmah.png",
+  "common_name": "火龙",
+  "armor_type": "特殊装甲",
+  "battle_time_seconds": 300,
+  "initial_cost_delay_seconds": 2,
+  "is_unrestricted_battle": true,
+  "other_units": [
+    {
+      "id": "ballista_control_device",
+      "name": "弩炮控制装置",
+      "kind": "Enemy",
+      "is_template_generated": true
+    }
+  ],
+  "note": "火龙测试，用于测试关卡特殊机制",
+  "mechanics_json": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"chokmah_ballista_control_device\",\r\n      \"mechanism_id\": \"chokmah_ballista_control_device_activation\",\r\n      \"display_name\": \"弩炮控制装置开启\",\r\n      \"timing\": {\r\n        \"mode\": \"triggered_state_machine\",\r\n        \"time_seconds\": null,\r\n        \"start_seconds\": null,\r\n        \"end_seconds\": null,\r\n        \"duration_seconds\": null\r\n      },\r\n      \"parameters\": {\r\n        \"associated_unit_name\": \"ballista control device\",\r\n        \"associated_unit_display_name\": \"弩炮控制装置\",\r\n        \"associated_unit_kind\": \"enemy\",\r\n        \"frontline_target\": \"all_frontline_allies\",\r\n        \"frontline_recovery_flat\": 1000,\r\n        \"frontline_recovery_percent\": 0,\r\n        \"frontline_buff_name\": \"必定暴击\",\r\n        \"enemy_target\": \"main_enemy\",\r\n        \"enemy_buff_name\": \"弩炮易伤\",\r\n        \"source\": \"stage_mechanic\"\r\n      }\r\n    }\r\n  ]\r\n}",
+  "special_mechanic": "chokmah_fire_dragon"
+}

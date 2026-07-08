@@ -1,0 +1,203 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        x:Class="BATL2.Desktop.Views.StudentSelectionWindow"
+        x:DataType="vm:StudentSelectionViewModel"
+        Title="添加学生"
+        Width="1000"
+        Height="680"
+        MinWidth="760"
+        MinHeight="500"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F4F7FA"/>
+        </Style>
+        <Style Selector="Button.student-card">
+            <Setter Property="Width" Value="112"/>
+            <Setter Property="Height" Value="142"/>
+            <Setter Property="Padding" Value="7"/>
+            <Setter Property="Margin" Value="5"/>
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+        </Style>
+        <Style Selector="Button.student-card:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#294456"/>
+        </Style>
+        <Style Selector="Window">
+            <Setter Property="Background" Value="#1D2034"/>
+        </Style>
+        <Style Selector="Border.panel, Border.selected-student-card">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+        </Style>
+        <Style Selector="Border.filter-popup">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+        </Style>
+        <Style Selector="Window.light">
+            <Setter Property="Background" Value="#E6F4F9"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light Border.panel, Window.light Border.selected-student-card">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Border.filter-popup">
+            <Setter Property="Background" Value="#F3FBFE"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Button.student-card">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+            <Setter Property="Foreground" Value="#173A52"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="*,Auto" Margin="16">
+        <!-- The requested 4:1 split: library gets 80%, selection gets 20%. -->
+        <Grid ColumnDefinitions="4*,*" ColumnSpacing="14">
+            <Border Classes="panel"
+                    Grid.ColumnSpan="{Binding LibraryColumnSpan}"
+                    BorderThickness="1" Padding="12">
+                <Grid RowDefinitions="Auto,*">
+                    <Grid ColumnDefinitions="*,Auto,220" ColumnSpacing="8" Margin="4,0,4,10">
+                        <TextBlock Classes="heading" Text="所有学生" VerticalAlignment="Center"/>
+                        <Button Grid.Column="1" Content="筛选" Padding="12,5">
+                            <Button.Flyout>
+                                <Flyout Placement="Bottom">
+                                    <Border Classes="filter-popup" Padding="12" BorderThickness="1">
+                                        <StackPanel Width="230" Spacing="8">
+                                            <TextBlock Text="攻击属性"/>
+                                            <ComboBox ItemsSource="{Binding AttackTypeOptions}"
+                                                      SelectedItem="{Binding SelectedAttackType, Mode=TwoWay}"/>
+                                            <TextBlock Text="前后排"/>
+                                            <ComboBox ItemsSource="{Binding PositionOptions}"
+                                                      SelectedItem="{Binding SelectedPosition, Mode=TwoWay}"/>
+                                            <TextBlock Text="角色定位"/>
+                                            <ComboBox ItemsSource="{Binding RoleOptions}"
+                                                      SelectedItem="{Binding SelectedRole, Mode=TwoWay}"/>
+                                        </StackPanel>
+                                    </Border>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <TextBox Grid.Column="2"
+                                 PlaceholderText="搜索学生名、保存文件名或常用称呼"
+                                 Text="{Binding SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
+                    </Grid>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl ItemsSource="{Binding AvailableStudents}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudentSelectionItemViewModel">
+                                    <Button Classes="student-card" Click="OnAvailableStudentClick" Tag="{Binding}">
+                                        <ToolTip.Tip>
+                                            <ToolTip>
+                                                <StackPanel MaxWidth="540" Spacing="5">
+                                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="15"/>
+                                                    <TextBlock Text="{Binding SourceFileName}"
+                                                               IsVisible="{Binding ShowSourceFileName}"
+                                                               Foreground="#8FB8D0"/>
+                                                    <TextBlock Text="{Binding MetadataSummary}" TextWrapping="Wrap"/>
+                                                    <Border Height="1" Background="#52697A" Margin="0,2"/>
+                                                    <TextBlock Text="{Binding SkillSummary}"
+                                                               TextWrapping="Wrap" FontSize="12"/>
+                                                </StackPanel>
+                                            </ToolTip>
+                                        </ToolTip.Tip>
+                                        <StackPanel Spacing="6">
+                                            <Border Width="92" Height="92" Background="{Binding BackgroundBrush}">
+                                                <Image Source="{Binding Icon}" Stretch="Uniform"/>
+                                            </Border>
+                                            <TextBlock Text="{Binding DisplayName}"
+                                                       TextAlignment="Center"
+                                                       TextWrapping="Wrap"
+                                                       MaxHeight="36"/>
+                                        </StackPanel>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+
+            <Border Grid.Column="1"
+                    IsVisible="{Binding !IsSingleSelectionMode}"
+                    Classes="panel" BorderThickness="1" Padding="10">
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock Classes="heading" Text="已选择" Margin="4,0,0,10"/>
+                    <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+                        <ItemsControl x:Name="SelectedStudentItems" ItemsSource="{Binding SelectedStudents}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate x:DataType="vm:StudentSelectionItemViewModel">
+                                    <Grid Margin="2,4">
+                                        <Border Classes="selected-student-card"
+                                                Tag="{Binding}"
+                                                BorderThickness="1" Padding="7"
+                                                Cursor="SizeAll"
+                                                PointerPressed="OnSelectedStudentPointerPressed"
+                                                PointerMoved="OnSelectedStudentPointerMoved"
+                                                PointerReleased="OnSelectedStudentPointerReleased"
+                                                PointerCaptureLost="OnSelectedStudentPointerCaptureLost">
+                                            <ToolTip.Tip>
+                                                <ToolTip>
+                                                    <StackPanel MaxWidth="540" Spacing="5">
+                                                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" FontSize="15"/>
+                                                        <TextBlock Text="{Binding SourceFileName}"
+                                                                   IsVisible="{Binding ShowSourceFileName}"
+                                                                   Foreground="#8FB8D0"/>
+                                                        <TextBlock Text="{Binding MetadataSummary}" TextWrapping="Wrap"/>
+                                                        <Border Height="1" Background="#52697A" Margin="0,2"/>
+                                                        <TextBlock Text="{Binding SkillSummary}"
+                                                                   TextWrapping="Wrap" FontSize="12"/>
+                                                    </StackPanel>
+                                                </ToolTip>
+                                            </ToolTip.Tip>
+                                            <Grid ColumnDefinitions="56,*" ColumnSpacing="8">
+                                                <Border Width="54" Height="54" Background="{Binding BackgroundBrush}">
+                                                    <Image Source="{Binding Icon}" Width="54" Height="54" Stretch="Uniform"/>
+                                                </Border>
+                                                <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
+                                                           VerticalAlignment="Center" TextWrapping="Wrap"
+                                                           Margin="0,0,24,0"/>
+                                            </Grid>
+                                        </Border>
+                                        <Button Content="×" Tag="{Binding}" Click="OnRemoveStudentClick"
+                                                HorizontalAlignment="Right" VerticalAlignment="Top"
+                                                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                                                Width="25" Height="25" Padding="0" Margin="0,3,3,0"
+                                                Background="#A92F3A" Foreground="White"
+                                                ToolTip.Tip="从已选择列表移除"/>
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,*,Auto" Margin="0,14,0,0">
+            <Button Content="外部文件（手动选择学生文件）" Click="OnOpenExternalStudentClick"
+                    Padding="14,7" Background="#253849" Foreground="#E9F1F7"/>
+            <StackPanel Grid.Column="2"
+                        IsVisible="{Binding !IsSingleSelectionMode}"
+                        Orientation="Horizontal" Spacing="8">
+                <Button Content="取消" Click="OnCancelClick" Padding="18,7"/>
+                <Button Content="确定" Click="OnConfirmClick" Padding="18,7"
+                        Background="#2D6F8E" Foreground="White"/>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
