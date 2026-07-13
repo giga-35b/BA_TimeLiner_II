@@ -93,6 +93,14 @@ public sealed class StudentExOption
     [JsonPropertyName("duration_seconds")]
     public double DurationSeconds { get; init; }
 
+    [JsonPropertyName("projectile_seconds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double ProjectileSeconds { get; init; }
+
+    [JsonPropertyName("recovery_seconds")]
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public double RecoverySeconds { get; init; }
+
     [JsonPropertyName("default_target")]
     public SkillDefaultTargetKind DefaultTarget { get; init; } = SkillDefaultTargetKind.Self;
 

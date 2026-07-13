@@ -145,6 +145,13 @@ public static class TimelineViewModelFactory
                 $"费用直接增减：关卡机制 / {effect.DisplayName}\n倒计时：{FormatCountdown(durationSeconds, effect.Time.TotalSeconds)}\n变化：{effect.Amount:+0.####;-0.####;0}",
                 $"stage-direct:{effect.ChangeId}",
                 true)))
+            .Concat(StageMechanicRuntime.GetStudentDefeatEffects(plan).Select(effect => new TimelineCostMarkerViewModel(
+                effect.Time.TotalSeconds,
+                TimelineCostMarkerKind.RecoveryRate,
+                0,
+                $"回费速度节点：关卡机制 / {effect.DisplayName}\n倒计时：{FormatCountdown(durationSeconds, effect.Time.TotalSeconds)}\n回费速度：{costResult.AtOrBefore(effect.Time.TotalSeconds).RecoveryPerSecond * 10000:0.###}\n效果：目标学生退场，回费贡献归零",
+                $"stage-defeat:{effect.ChangeId}",
+                true)))
             .OrderBy(marker => marker.Second)
             .ToArray();
 
@@ -160,8 +167,7 @@ public static class TimelineViewModelFactory
         MissionPlan plan,
         double durationSeconds)
     {
-        if (!StageMechanicsCodec.TryParse(plan.StageMechanicsJson, out var profile, out _) ||
-            profile.Rules.Count == 0)
+        if (!StageMechanicsCodec.TryParse(plan.StageMechanicsJson, out var profile, out _))
         {
             return;
         }
@@ -200,11 +206,11 @@ public static class TimelineViewModelFactory
                 .Select(change => CreateStageMechanicBar(change, null, durationSeconds))
                 .ToArray();
             lanes.Add(new TimelineLaneViewModel(
-                $"关卡机制 {group.Key}",
+                $"关卡机制 {DisplayMechanismName(null, group.Key)}",
                 bars,
                 "stage-mechanics",
                 "关卡机制",
-                group.Key,
+                DisplayMechanismName(null, group.Key),
                 null,
                 false,
                 false));
@@ -244,10 +250,17 @@ public static class TimelineViewModelFactory
             IsStageMechanic: true);
     }
 
-    private static string DisplayMechanismName(StageMechanicRule? rule, string fallback = "机制") =>
-        string.IsNullOrWhiteSpace(rule?.DisplayName)
+    private static string DisplayMechanismName(StageMechanicRule? rule, string fallback = "机制")
+    {
+        if (string.Equals(fallback, StageMechanicsCodec.SendOff, StringComparison.Ordinal))
+        {
+            return "送人";
+        }
+
+        return string.IsNullOrWhiteSpace(rule?.DisplayName)
             ? fallback
             : rule.DisplayName;
+    }
 
     private static void AddEnemyLanes(
         ICollection<TimelineLaneViewModel> lanes,

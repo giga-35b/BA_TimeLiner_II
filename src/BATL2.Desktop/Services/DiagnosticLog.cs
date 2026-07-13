@@ -32,6 +32,9 @@ public static class DiagnosticLog
         return new OperationScope(operation);
     }
 
+    public static void WriteUserAction(string action, string? details = null) =>
+        Write($"USER {action}{FormatDetails(details)}");
+
     public static void Write(string message)
     {
         try

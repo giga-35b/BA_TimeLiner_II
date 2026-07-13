@@ -7,16 +7,19 @@ public sealed class RecoveryRateEvaluation
     private readonly MissionPlan _plan;
     private readonly IReadOnlyList<ActiveStudentRecoveryEffect> _studentEffects;
     private readonly IReadOnlyList<StageRecoveryEffect> _stageEffects;
+    private readonly IReadOnlyList<StageStudentDefeatEffect> _defeatEffects;
 
     internal RecoveryRateEvaluation(
         MissionPlan plan,
         IReadOnlyList<ActiveStudentRecoveryEffect> studentEffects,
         IReadOnlyList<StageRecoveryEffect> stageEffects,
+        IReadOnlyList<StageStudentDefeatEffect> defeatEffects,
         IReadOnlySet<int> studentBoundaryTicks)
     {
         _plan = plan;
         _studentEffects = studentEffects;
         _stageEffects = stageEffects;
+        _defeatEffects = defeatEffects;
         StudentBoundaryTicks = studentBoundaryTicks;
     }
 
@@ -29,9 +32,10 @@ public sealed class RecoveryRateEvaluation
         CalculateRecoveryPerSecond(tick, includeStageEffects: true);
 
     public double CalculateStageDeltaPerSecond(int tick) =>
-        CalculateEffectiveRecoveryPerSecond(tick) - CalculateBaseRecoveryPerSecond(tick);
+        CalculateRecoveryPerSecond(tick, includeStageEffects: true, includeDefeats: true) -
+        CalculateRecoveryPerSecond(tick, includeStageEffects: false, includeDefeats: false);
 
-    private double CalculateRecoveryPerSecond(int tick, bool includeStageEffects)
+    private double CalculateRecoveryPerSecond(int tick, bool includeStageEffects, bool includeDefeats = true)
     {
         if (tick < _plan.InitialCostDelay.Value)
         {
@@ -41,6 +45,11 @@ public sealed class RecoveryRateEvaluation
         var total = 0d;
         foreach (var student in _plan.Students)
         {
+            if (includeDefeats && IsDefeated(student.Id, tick))
+            {
+                continue;
+            }
+
             var applicable = _studentEffects
                 .Where(item =>
                     item.StartTick <= tick && tick < item.EndTick &&
@@ -63,6 +72,9 @@ public sealed class RecoveryRateEvaluation
 
         return Math.Round(total, MidpointRounding.AwayFromZero) / 10000d;
     }
+
+    private bool IsDefeated(string studentId, int tick) =>
+        _defeatEffects.Any(effect => effect.StudentId == studentId && effect.Time.Value <= tick);
 
     private static bool TargetsStudent(string target, StudentSnapshot student) => target switch
     {
@@ -120,17 +132,23 @@ public static class RecoveryRateEvaluator
             }
         }
 
+        var defeatEffects = StageMechanicRuntime.GetStudentDefeatEffects(plan);
         var boundaries = new HashSet<int> { 0, plan.InitialCostDelay.Value };
         foreach (var effect in activeEffects)
         {
             boundaries.Add(effect.StartTick);
             boundaries.Add(effect.EndTick);
         }
+        foreach (var effect in defeatEffects)
+        {
+            boundaries.Add(effect.Time.Value);
+        }
 
         return new RecoveryRateEvaluation(
             plan,
             activeEffects,
             StageMechanicRuntime.GetRecoveryEffects(plan),
+            defeatEffects,
             boundaries);
     }
 

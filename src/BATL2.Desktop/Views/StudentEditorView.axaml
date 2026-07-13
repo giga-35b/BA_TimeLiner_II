@@ -590,12 +590,12 @@
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="vm:ExSkillEditorItemViewModel">
-                            <Border Classes="skill-card" Width="578">
+                            <Border Classes="skill-card" Width="596">
                                 <StackPanel Spacing="8">
                                     <WrapPanel Orientation="Horizontal">
                                         <TextBlock Classes="label" Text="{Binding DisplayLabel}" FontWeight="SemiBold" VerticalAlignment="Center"
-                                                   Width="44" Margin="0,0,8,0"/>
-                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0" IsVisible="{Binding ShowCommonName}">
+                                                   Width="44" Margin="0,0,4,0"/>
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,0" IsVisible="{Binding ShowCommonName}">
                                             <TextBlock Classes="label" Text="常用称呼" VerticalAlignment="Center"/>
                                             <TextBox Width="70" HorizontalAlignment="Left"
                                                      Text="{Binding CommonName, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"/>
@@ -605,12 +605,16 @@
                                             <NumericUpDown Classes="skill-cost" Minimum="0" Maximum="10" Increment="1" FormatString="0"
                                                            Value="{Binding Cost, Mode=TwoWay}"/>
                                         </StackPanel>
-                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,8,0">
                                             <TextBlock Classes="label" Text="效果数量" VerticalAlignment="Center"/>
                                             <NumericUpDown Width="100" Minimum="1" Maximum="5" Increment="1" FormatString="0"
                                                            Value="{Binding EffectCount, Mode=TwoWay}"
                                                            ToolTip.Tip="合法范围为 1–5。缩减数量后，隐藏效果会在当前编辑期间保留。"/>
                                         </StackPanel>
+                                        <CheckBox Content="高级"
+                                                  IsChecked="{Binding IsAdvanced, Mode=TwoWay}"
+                                                  VerticalAlignment="Center"
+                                                  ToolTip.Tip="显示弹道时间和后摇。弹道时间会让命中/生效时间变为前摇+弹道；后摇用于牌序模拟中提示同角色连发过快。"/>
                                     </WrapPanel>
                                     <ItemsControl ItemsSource="{Binding Effects}">
                                         <ItemsControl.ItemTemplate>
@@ -636,6 +640,16 @@
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
+                                    <WrapPanel Orientation="Horizontal" IsVisible="{Binding IsAdvanced}">
+                                        <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,0,12,0">
+                                            <TextBlock Classes="label" Text="弹道时间" VerticalAlignment="Center"/>
+                                            <TextBox Width="56" Tag="ex-option-projectile" TextChanged="OnExOptionClockTextChanged" LostFocus="OnExOptionClockLostFocus" Text="{Binding ProjectileDisplay, Mode=OneWay}"/>
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" Spacing="5">
+                                            <TextBlock Classes="label" Text="后摇" VerticalAlignment="Center"/>
+                                            <TextBox Width="56" Tag="ex-option-recovery" TextChanged="OnExOptionClockTextChanged" LostFocus="OnExOptionClockLostFocus" Text="{Binding RecoveryDisplay, Mode=OneWay}"/>
+                                        </StackPanel>
+                                    </WrapPanel>
                                 </StackPanel>
                             </Border>
                         </DataTemplate>

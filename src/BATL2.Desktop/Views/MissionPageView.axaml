@@ -18,47 +18,87 @@
                             Foreground="#EF5350"
                             Click="OnDeleteTimelineEditorClick"/>
                 </Grid>
-                <TextBlock Classes="label" Text="倒计时(s)"/>
-                <TextBox Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
-                         TextChanged="OnClockTextChanged"
-                         LostFocus="OnSelectedClockLostFocus"/>
-                <StackPanel IsVisible="{Binding SelectedTimelineHasEnd}" Spacing="4">
-                    <TextBlock Classes="label" Text="结束倒计时(s)"/>
-                    <TextBox Text="{Binding SelectedTimelineEndTimeText, Mode=TwoWay}"
-                             Tag="selected-end"
+                <StackPanel Orientation="Horizontal" Spacing="4"
+                            IsVisible="{Binding SelectedTimelineUsesStandaloneTimeRow}">
+                    <TextBlock Classes="label" Text="时间"/>
+                    <TextBox Width="80"
+                             Tag="selected-time"
+                             Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
                              TextChanged="OnClockTextChanged"
-                             LostFocus="OnSelectedClockLostFocus"/>
+                             LostFocus="OnSelectedTimelineClockLostFocus"/>
                 </StackPanel>
-                <StackPanel IsVisible="{Binding SelectedTimelineHasExOption}" Spacing="4">
-                    <TextBlock Classes="label" Text="EX类型"/>
-                    <ComboBox ItemsSource="{Binding ExOptionChoices}"
-                              SelectedItem="{Binding SelectedTimelineExOption, Mode=TwoWay}">
+                <StackPanel Orientation="Horizontal" Spacing="4"
+                            IsVisible="{Binding SelectedTimelineHasValueWithoutExOption}">
+                    <TextBlock Classes="label" Text="时间"/>
+                    <TextBox Width="80"
+                             Tag="selected-time"
+                             Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
+                             TextChanged="OnClockTextChanged"
+                             LostFocus="OnSelectedTimelineClockLostFocus"/>
+                    <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}" Margin="8,0,0,0"/>
+                    <TextBox Width="48"
+                             Tag="selected-value"
+                             Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"
+                             LostFocus="OnSelectedTimelineEditorLostFocus"/>
+                </StackPanel>
+                <StackPanel IsVisible="{Binding SelectedTimelineHasEnd}" Spacing="4">
+                    <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Classes="label" Text="结束"/>
+                        <TextBox Width="80"
+                                 Text="{Binding SelectedTimelineEndTimeText, Mode=TwoWay}"
+                                 Tag="selected-end"
+                                 TextChanged="OnClockTextChanged"
+                                 LostFocus="OnSelectedTimelineClockLostFocus"/>
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4"
+                            IsVisible="{Binding SelectedTimelineHasValueWithExOption}">
+                    <TextBlock Classes="label"
+                               Text="选择式"
+                               FontSize="12"
+                               IsVisible="{Binding SelectedTimelineHasExOption}"/>
+                    <ComboBox Width="120"
+                              IsVisible="{Binding SelectedTimelineHasExOption}"
+                              ItemsSource="{Binding ExOptionChoices}"
+                              SelectedItem="{Binding SelectedTimelineExOption, Mode=TwoWay}"
+                              SelectionChanged="OnSelectedTimelineExOptionChanged">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:ExOptionChoiceViewModel">
                                 <TextBlock Text="{Binding Label}"/>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}" Margin="8,0,0,0"/>
+                    <TextBox Width="48"
+                             Tag="selected-value"
+                             Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"
+                             LostFocus="OnSelectedTimelineEditorLostFocus"/>
                 </StackPanel>
-                <StackPanel IsVisible="{Binding SelectedTimelineHasValue}" Spacing="4">
-                    <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}"/>
-                    <TextBox Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"/>
-                </StackPanel>
-                <StackPanel IsVisible="{Binding SelectedTimelineHasTarget}" Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="4"
+                            IsVisible="{Binding SelectedTimelineHasTarget}">
                     <TextBlock Classes="label" Text="目标"/>
-                    <ComboBox ItemsSource="{Binding TargetOptions}"
-                              SelectedItem="{Binding SelectedTimelineTargetOption, Mode=TwoWay}">
+                    <ComboBox Width="88"
+                              ItemsSource="{Binding TargetOptions}"
+                              SelectedItem="{Binding SelectedTimelineTargetOption, Mode=TwoWay}"
+                              SelectionChanged="OnSelectedTimelineTargetChanged">
                         <ComboBox.ItemTemplate>
                             <DataTemplate x:DataType="vm:TargetOptionViewModel">
                                 <TextBlock Text="{Binding Label}"/>
                             </DataTemplate>
                         </ComboBox.ItemTemplate>
                     </ComboBox>
+                    <CheckBox Content="复制牌"
+                              IsVisible="{Binding SelectedTimelineCanUseCopiedCard}"
+                              IsChecked="{Binding SelectedTimelineUseCopiedCard, Mode=TwoWay}"
+                              PropertyChanged="OnSelectedTimelineEditorCheckPropertyChanged"
+                              ToolTip.Tip="勾选后，该 EX 会在牌序模拟中按复制牌释放；不勾选则按该学生自己的原 EX 牌释放。"/>
                 </StackPanel>
                 <StackPanel IsVisible="{Binding SelectedTimelineHasNote}" Spacing="4">
                     <TextBlock Classes="label" Text="备注/内容"/>
                     <TextBox Text="{Binding SelectedTimelineNote, Mode=TwoWay}"
-                             TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52"/>
+                             Tag="selected-note"
+                             TextWrapping="Wrap" AcceptsReturn="True" MinHeight="52"
+                             LostFocus="OnSelectedTimelineEditorLostFocus"/>
                 </StackPanel>
             </StackPanel>
         </DataTemplate>
@@ -112,6 +152,15 @@
             <Setter Property="Padding" Value="8,5"/>
             <Setter Property="Cursor" Value="Hand"/>
         </Style>
+        <Style Selector="Border.initial-card-order-card">
+            <Setter Property="Background" Value="#1D2034"/>
+            <Setter Property="BorderBrush" Value="#5F8199"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="6"/>
+            <Setter Property="Margin" Value="0,0,0,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
         <Style Selector="Window.light TextBlock">
             <Setter Property="Foreground" Value="#243746"/>
         </Style>
@@ -136,6 +185,10 @@
         </Style>
         <Style Selector="Window.light Border.drag-source">
             <Setter Property="Background" Value="#D9F4FCFF"/>
+            <Setter Property="BorderBrush" Value="#6E9DB8"/>
+        </Style>
+        <Style Selector="Window.light Border.initial-card-order-card">
+            <Setter Property="Background" Value="#EAFBFFFF"/>
             <Setter Property="BorderBrush" Value="#6E9DB8"/>
         </Style>
         <Style Selector="Window.light Border.section">
@@ -350,15 +403,6 @@
                                 </StackPanel>
                             </Border>
 
-                            <Border Classes="section timeline-editor"
-                                    IsVisible="{Binding Mission.HasSelectedTimelineObject}">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Classes="section-title" Text="选中对象编辑"/>
-                                    <ContentControl Content="{Binding Mission}"
-                                                    ContentTemplate="{StaticResource TimelineSelectionEditorTemplate}"/>
-                                </StackPanel>
-                            </Border>
-
                             <Border Classes="section">
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="section-title" Text="费用增减"/>
@@ -433,7 +477,7 @@
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="section-title" Text="关卡机制"/>
                                     <Grid ColumnDefinitions="104,*"
-                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto"
+                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                           RowSpacing="8"
                                           ColumnSpacing="8">
                                         <TextBlock Classes="label" Text="机制"/>
@@ -441,9 +485,14 @@
                                                   ItemsSource="{Binding Mission.StageMechanicChoices}"
                                                   SelectedItem="{Binding Mission.SelectedStageMechanicChoice, Mode=TwoWay}"
                                                   IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
-                                        <TextBlock Grid.Row="1" Classes="label" Text="变化点"
+                                        <TextBlock Grid.Row="1" Classes="label" Text="对象"/>
+                                        <ComboBox Grid.Row="1" Grid.Column="1"
+                                                  ItemsSource="{Binding Mission.StageMechanicTargetOptions}"
+                                                  SelectedItem="{Binding Mission.SelectedStageMechanicTargetOption, Mode=TwoWay}"
+                                                  IsEnabled="{Binding Mission.IsStageMechanicTargetSelectionEnabled}"/>
+                                        <TextBlock Grid.Row="2" Classes="label" Text="变化点"
                                                    IsVisible="{Binding Mission.IsStageMechanicPointSelected}"/>
-                                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                                     IsVisible="{Binding Mission.IsStageMechanicPointSelected}">
                                             <TextBox x:Name="StageMechanicPointTimeTextBox"
                                                      Width="96"
@@ -455,9 +504,9 @@
                                                     Click="OnAddStageMechanicPointClick"
                                                     IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Row="2" Classes="label" Text="时间段"
+                                        <TextBlock Grid.Row="3" Classes="label" Text="时间段"
                                                    IsVisible="{Binding Mission.IsStageMechanicIntervalSelected}"/>
-                                        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                                        <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="8"
                                                     IsVisible="{Binding Mission.IsStageMechanicIntervalSelected}">
                                             <TextBox x:Name="StageMechanicIntervalStartTextBox"
                                                      Width="96"
@@ -472,15 +521,18 @@
                                                      Text="{Binding Mission.StageMechanicIntervalEndDisplay, Mode=OneWay}"
                                                      TextChanged="OnTimelineNumericTextChanged"
                                                      LostFocus="OnTimelineNumericLostFocus"/>
-                                            <Button Content="添加区间"
-                                                    Click="OnAddStageMechanicIntervalClick"
-                                                    IsEnabled="{Binding Mission.HasStageMechanicChoices}"/>
                                         </StackPanel>
-                                        <TextBlock Grid.Row="3" Classes="label" Text="备注"/>
-                                        <TextBox Grid.Row="3" Grid.Column="1"
+                                        <TextBlock Grid.Row="4" Classes="label" Text="备注"/>
+                                        <TextBox Grid.Row="4" Grid.Column="1"
                                                  Text="{Binding Mission.StageMechanicNote, Mode=TwoWay}"
                                                  TextWrapping="Wrap"/>
-                                        <TextBlock Grid.Row="4" Grid.ColumnSpan="2"
+                                        <Button Grid.Row="5" Grid.Column="1"
+                                                Content="添加区间"
+                                                HorizontalAlignment="Left"
+                                                Click="OnAddStageMechanicIntervalClick"
+                                                IsEnabled="{Binding Mission.HasStageMechanicChoices}"
+                                                IsVisible="{Binding Mission.IsStageMechanicIntervalSelected}"/>
+                                        <TextBlock Grid.Row="6" Grid.ColumnSpan="2"
                                                    Classes="muted"
                                                    Text="机制变化点会显示在时间轴的关卡机制行中；固定持续时间机制拖动时会保持起止间隔。"
                                                    TextWrapping="Wrap"/>
@@ -491,8 +543,87 @@
                             <Border Classes="section">
                                 <StackPanel Spacing="8">
                                     <TextBlock Classes="section-title" Text="学生技能控制"/>
+                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                        <Button Content="初始牌序设置"
+                                                HorizontalAlignment="Left"
+                                                ToolTip.Tip="配置战斗开始时的 EX 手牌/牌堆顺序；拖动后立即生效，可撤销。">
+                                            <Button.Flyout>
+                                                <Flyout Placement="RightEdgeAlignedTop">
+                                                    <Border Padding="12"
+                                                            MinWidth="520"
+                                                            MaxWidth="680"
+                                                            Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}">
+                                                        <StackPanel Spacing="8">
+                                                            <TextBlock Text="初始牌序设置"
+                                                                       FontWeight="SemiBold"
+                                                                       FontSize="15"/>
+                                                            <TextBlock Classes="muted"
+                                                                       Text="拖动卡片调整顺序；非满编或当前技能较少时，会自动补齐剩余学生。"
+                                                                       TextWrapping="Wrap"/>
+                                                            <Button Content="根据技能顺序自动配置"
+                                                                    HorizontalAlignment="Left"
+                                                                    Click="OnAutoConfigureInitialCardOrderClick"/>
+                                                            <Grid x:Name="InitialCardOrderDragSurface"
+                                                                  MinHeight="112">
+                                                                <ScrollViewer MaxHeight="128"
+                                                                              HorizontalScrollBarVisibility="Auto"
+                                                                              VerticalScrollBarVisibility="Disabled">
+                                                                    <ItemsControl x:Name="InitialCardOrderItems"
+                                                                                  ItemsSource="{Binding Mission.InitialCardOrderStudents}">
+                                                                        <ItemsControl.ItemsPanel>
+                                                                            <ItemsPanelTemplate>
+                                                                                <StackPanel Orientation="Horizontal"/>
+                                                                            </ItemsPanelTemplate>
+                                                                        </ItemsControl.ItemsPanel>
+                                                                        <ItemsControl.ItemTemplate>
+                                                                            <DataTemplate x:DataType="vm:InitialCardOrderStudentViewModel">
+                                                                                <Border Classes="initial-card-order-card"
+                                                                                        Width="76"
+                                                                                        Height="104"
+                                                                                        Tag="{Binding}"
+                                                                                        PointerPressed="OnInitialCardOrderPointerPressed"
+                                                                                        PointerMoved="OnInitialCardOrderPointerMoved"
+                                                                                        PointerReleased="OnInitialCardOrderPointerReleased"
+                                                                                        PointerCaptureLost="OnInitialCardOrderPointerCaptureLost">
+                                                                                    <StackPanel Spacing="5">
+                                                                                        <Border Width="48"
+                                                                                                Height="48"
+                                                                                                HorizontalAlignment="Center"
+                                                                                                Background="{Binding BackgroundBrush}"
+                                                                                                ClipToBounds="True">
+                                                                                            <Image Source="{Binding Icon}"
+                                                                                                   Stretch="UniformToFill"/>
+                                                                                        </Border>
+                                                                                        <TextBlock Text="{Binding DisplayName}"
+                                                                                                   TextAlignment="Center"
+                                                                                                   TextWrapping="Wrap"
+                                                                                                   MaxHeight="40"/>
+                                                                                    </StackPanel>
+                                                                                </Border>
+                                                                            </DataTemplate>
+                                                                        </ItemsControl.ItemTemplate>
+                                                                    </ItemsControl>
+                                                                </ScrollViewer>
+                                                                <Border x:Name="InitialCardOrderInsertionLine"
+                                                                        Width="3"
+                                                                        Height="106"
+                                                                        HorizontalAlignment="Left"
+                                                                        VerticalAlignment="Top"
+                                                                        IsVisible="False"
+                                                                        Background="#7DD3FC"
+                                                                        IsHitTestVisible="False"/>
+                                                            </Grid>
+                                                        </StackPanel>
+                                                    </Border>
+                                                </Flyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                        <Button Content="普通牌序模拟"
+                                                Click="OnOpenCardOrderSimulationClick"
+                                                ToolTip.Tip="按普通 EX 牌循环规则模拟当前轴；暂不处理特殊牌序机制。"/>
+                                    </StackPanel>
                                     <Grid ColumnDefinitions="104,*"
-                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto"
+                                          RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                           RowSpacing="8"
                                           ColumnSpacing="8">
                                         <TextBlock Classes="label" Text="学生"/>
@@ -584,8 +715,17 @@
                                             </ComboBox.ItemTemplate>
                                         </ComboBox>
 
-                                        <TextBlock Grid.Row="6" Classes="label" Text="技能"/>
-                                        <WrapPanel Grid.Row="6"
+                                        <TextBlock Grid.Row="6" Classes="label" Text="复制牌"
+                                                   IsVisible="{Binding Mission.HasCopyCardMechanicStudent}"/>
+                                        <CheckBox Grid.Row="6"
+                                                  Grid.Column="1"
+                                                  Content="是否为复制牌"
+                                                  IsVisible="{Binding Mission.HasCopyCardMechanicStudent}"
+                                                  IsChecked="{Binding Mission.SkillUseCopiedCard, Mode=TwoWay}"
+                                                  ToolTip.Tip="勾选后，新添加的 EX 会在牌序模拟中按复制牌释放；不勾选则按该学生自己的原 EX 牌释放。"/>
+
+                                        <TextBlock Grid.Row="7" Classes="label" Text="技能"/>
+                                        <WrapPanel Grid.Row="7"
                                                    Grid.Column="1"
                                                    Orientation="Horizontal">
                                             <Button Content="添加EX"
@@ -750,7 +890,7 @@
                             Grid.Row="0"
                             Grid.ColumnSpan="2"
                             ZIndex="20"
-                            Width="300"
+                            Width="340"
                             MaxHeight="430"
                             HorizontalAlignment="Left"
                             VerticalAlignment="Top"

@@ -26,6 +26,7 @@ public static class StageMechanicTimingModes
 public static class StageMechanicsCodec
 {
     public const string None = "none";
+    public const string SendOff = "send_off";
     public const string DirectCostChange = "direct_cost_change";
     public const string CostRecoveryBuff = "cost_recovery_buff";
     public const string AllyBuff = "ally_buff";
@@ -450,4 +451,8 @@ public sealed record StageMechanicChangePoint(
     string Id = "",
     string Note = "",
     string SourceSkillId = "",
-    bool IsTimeOverridden = false);
+    bool IsTimeOverridden = false)
+{
+    [JsonPropertyName("target")]
+    public UnitRef? Target { get; init; }
+}

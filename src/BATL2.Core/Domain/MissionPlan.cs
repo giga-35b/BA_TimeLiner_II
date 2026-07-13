@@ -28,6 +28,8 @@ public sealed class MissionPlan
 
     public List<StudentSnapshot> Students { get; } = [];
 
+    public List<string> InitialCardOrderStudentIds { get; } = [];
+
     public HashSet<string> CompactStudentIds { get; } = [];
 
     public List<EnemySnapshot> OtherUnits { get; } = [];

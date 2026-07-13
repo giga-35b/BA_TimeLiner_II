@@ -1,0 +1,187 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:BATL2.Desktop.ViewModels"
+        x:Class="BATL2.Desktop.Views.CardOrderSimulationWindow"
+        x:DataType="vm:CardOrderSimulationViewModel"
+        Title="普通牌序模拟"
+        Width="884"
+        Height="660"
+        MinWidth="800"
+        MinHeight="500"
+        WindowStartupLocation="CenterOwner">
+    <Window.Styles>
+        <Style Selector="Window">
+            <Setter Property="Background" Value="#1D2034"/>
+        </Style>
+        <Style Selector="TextBlock">
+            <Setter Property="Foreground" Value="#E9F1F7"/>
+        </Style>
+        <Style Selector="TextBlock.heading">
+            <Setter Property="FontSize" Value="18"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+        <Style Selector="TextBlock.muted">
+            <Setter Property="Foreground" Value="#9FB1C2"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style Selector="Border.panel">
+            <Setter Property="Background" Value="#141827"/>
+            <Setter Property="BorderBrush" Value="#375061"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="8"/>
+        </Style>
+        <Style Selector="Border.action-card">
+            <Setter Property="Background" Value="#20263D"/>
+            <Setter Property="BorderBrush" Value="#5F8199"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="Border.state-card">
+            <Setter Property="Background" Value="#172133"/>
+            <Setter Property="BorderBrush" Value="#5F8199"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Padding" Value="4"/>
+        </Style>
+        <Style Selector="Border.card-icon">
+            <Setter Property="Width" Value="32"/>
+            <Setter Property="Height" Value="32"/>
+            <Setter Property="Margin" Value="0,0,2,0"/>
+            <Setter Property="ClipToBounds" Value="True"/>
+        </Style>
+        <Style Selector="TextBlock.bad">
+            <Setter Property="Foreground" Value="#FFCC33"/>
+        </Style>
+        <Style Selector="Window.light">
+            <Setter Property="Background" Value="#E6F4F9"/>
+        </Style>
+        <Style Selector="Window.light TextBlock">
+            <Setter Property="Foreground" Value="#243746"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.muted">
+            <Setter Property="Foreground" Value="#4B6B7E"/>
+        </Style>
+        <Style Selector="Window.light Border.panel">
+            <Setter Property="Background" Value="#EFFFFFFF"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light Border.action-card, Window.light Border.state-card">
+            <Setter Property="Background" Value="#F8FEFFFF"/>
+            <Setter Property="BorderBrush" Value="#75A7C2"/>
+        </Style>
+        <Style Selector="Window.light TextBlock.bad">
+            <Setter Property="Foreground" Value="#A46A00"/>
+        </Style>
+    </Window.Styles>
+
+    <Grid RowDefinitions="Auto,Auto,*" Margin="12" RowSpacing="8">
+        <StackPanel Spacing="2">
+            <TextBlock Classes="heading" Text="普通牌序模拟"/>
+            <TextBlock Classes="muted" Text="{Binding Note}"/>
+        </StackPanel>
+
+        <Grid Grid.Row="1" ColumnDefinitions="348,*" ColumnSpacing="10">
+            <TextBlock Text="技能释放顺序" FontWeight="SemiBold"/>
+            <TextBlock Grid.Column="1" Text="操作前手牌 / 牌堆" FontWeight="SemiBold"/>
+        </Grid>
+
+        <Border Grid.Row="2" Classes="panel">
+            <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding Rows}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:CardOrderSimulationRowViewModel">
+                            <Grid ColumnDefinitions="348,468" MinHeight="40" ColumnSpacing="10">
+                                <Border Classes="action-card"
+                                        IsVisible="{Binding HasAction}"
+                                        VerticalAlignment="Top"
+                                        Margin="0,18,0,0">
+                                    <StackPanel Spacing="1">
+                                        <Grid ColumnDefinitions="36,70,Auto,*,Auto" ColumnSpacing="5">
+                                            <TextBlock Text="{Binding Action.Index, StringFormat='#{0}'}"
+                                                       Foreground="#7DD3FC"
+                                                       VerticalAlignment="Center"/>
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding Action.TriggerColumnText}"
+                                                       FontFamily="Consolas"
+                                                       VerticalAlignment="Center"/>
+                                            <Border Grid.Column="2"
+                                                    Classes="card-icon"
+                                                    Background="{Binding Action.BackgroundBrush}">
+                                                <Image Source="{Binding Action.Icon}" Stretch="UniformToFill"/>
+                                            </Border>
+                                            <TextBlock Grid.Column="3"
+                                                       Text="{Binding Action.DisplayName}"
+                                                       FontWeight="SemiBold"
+                                                       VerticalAlignment="Center"
+                                                       TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Grid.Column="4"
+                                                       Text="{Binding Action.ExLabel}"
+                                                       VerticalAlignment="Center"/>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Action.StateHint}"
+                                                   Foreground="{Binding Action.StateHintBrush}"
+                                                   FontSize="12"
+                                                   IsVisible="{Binding Action.HasStateHint}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Grid.Column="1" Classes="state-card" VerticalAlignment="Top">
+                                    <StackPanel Spacing="2">
+                                        <Grid ColumnDefinitions="Auto,Auto,12,Auto,Auto" ColumnSpacing="4">
+                                            <TextBlock Text="手牌：" VerticalAlignment="Center"/>
+                                            <ItemsControl Grid.Column="1" ItemsSource="{Binding State.HandCards}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CardOrderSimulationCardViewModel">
+                                                        <Border Classes="card-icon"
+                                                                Background="{Binding BackgroundBrush}"
+                                                                BorderBrush="{Binding BorderBrush}"
+                                                                BorderThickness="{Binding BorderThickness}"
+                                                                ToolTip.Tip="{Binding DisplayName}">
+                                                            <Image Source="{Binding Icon}" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                            <TextBlock Grid.Column="3" Text="牌堆：" VerticalAlignment="Center"/>
+                                            <ItemsControl Grid.Column="4" ItemsSource="{Binding State.DeckCards}">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate x:DataType="vm:CardOrderSimulationCardViewModel">
+                                                        <Border Classes="card-icon"
+                                                                Background="{Binding BackgroundBrush}"
+                                                                BorderBrush="{Binding BorderBrush}"
+                                                                BorderThickness="{Binding BorderThickness}"
+                                                                ToolTip.Tip="{Binding DisplayName}">
+                                                            <Image Source="{Binding Icon}" Stretch="UniformToFill"/>
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Grid>
+                                        <TextBlock Text="{Binding Message}"
+                                                   Classes="bad"
+                                                   FontSize="12"
+                                                   IsVisible="{Binding HasMessage}"
+                                                   TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

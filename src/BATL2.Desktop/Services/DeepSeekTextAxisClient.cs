@@ -173,7 +173,7 @@ public sealed class DeepSeekTextAxisClient
         tr 使用字符串：c:9.9=费用触发，t:225.3=倒计时秒数，fast=最速/即，auto=AUTO，?=未知。
         原文中“满费/滿費”表示费用达到当前作战计划的 max_cost，tr 必须填 c:max_cost 的实际数值，不要固定填 c:10。
         时间必须换算为完整倒计时秒数，不能丢失分钟。示例：2:56=t:176；2:55:25 中最后一个冒号等价于小数点，表示 2:55.250=t:175.25；1:58:8 表示 1:58.800=t:118.8。
-        o 中每项：s=学生id；k 仅NS时填 ns（省略即EX）；x 仅多EX时填 option_id；to 仅明确写出目标时填写；r 仅重复时填写；n 仅备注时填写；q 仅确需用户确认时填 true。
+        o 中每项：s=学生id；k 仅NS时填 ns（省略即EX）；x 仅多EX时填 option_id；to 仅明确写出目标时填写；r 仅重复时填写；n 仅备注时填写；cp 仅明确表示本次使用复制牌/莉音复制出的超链接牌时填 true；q 仅确需用户确认时填 true。
         同一触发条件下连续释放多个技能时，第一项不填 p，第二项起填写 p=相对上一个技能的延迟秒数；没有更精确信息时统一填 1。例如“8c 美咲-蕾娜”应为同一个 a，tr="c:8"，o 中美咲无 p、蕾娜 p=1，不能拆成两个 c:8。
         to 使用 self、enemy、all、all_except_self、student:学生id 或 unknown:原文。没有明确目标时省略 to，由程序采用学生文件默认目标。
         不要输出 confidence，不要重复 source_line，不要输出空字符串、默认值或值为 false 的可选字段。
@@ -227,6 +227,7 @@ public sealed class DeepSeekTextAxisClient
                             new
                             {
                                 s = "后续连续技能的学生id",
+                                cp = true,
                                 p = 1
                             }
                         }

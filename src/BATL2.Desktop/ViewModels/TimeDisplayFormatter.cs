@@ -43,6 +43,13 @@ public static class TimeDisplayFormatter
         return $"{minutes}:{remainder.ToString("00.000", CultureInfo.InvariantCulture)}";
     }
 
+    public static string FormatSeconds(double seconds)
+    {
+        var value = double.IsFinite(seconds) ? Math.Max(0, seconds) : 0;
+        value = Math.Round(value * 30, MidpointRounding.AwayFromZero) / 30d;
+        return value.ToString("0.0##", CultureInfo.InvariantCulture);
+    }
+
     public static bool TryParse(string? text, out double seconds)
     {
         seconds = 0;
@@ -83,6 +90,21 @@ public static class TimeDisplayFormatter
         }
 
         return TryParse(normalized, out seconds);
+    }
+
+    public static bool TryParseSecondsInput(string? text, out double seconds)
+    {
+        seconds = 0;
+        var normalized = text?.Trim();
+        return !string.IsNullOrWhiteSpace(normalized) &&
+               !normalized.Contains(':') &&
+               !normalized.Contains('：') &&
+               double.TryParse(
+                   normalized,
+                   NumberStyles.AllowDecimalPoint,
+                   CultureInfo.InvariantCulture,
+                   out seconds) &&
+               seconds >= 0;
     }
 
     public static bool TryParseSignedUserInput(string? text, out double seconds)
@@ -126,6 +148,16 @@ public static class TimeDisplayFormatter
         }
 
         return true;
+    }
+
+    public static bool IsSecondsEditableText(string? text)
+    {
+        if (text is null || text.Count(character => character == '.') > 1)
+        {
+            return false;
+        }
+
+        return text.All(character => char.IsDigit(character) || character == '.');
     }
 
     public static bool IsSignedEditableText(string? text)

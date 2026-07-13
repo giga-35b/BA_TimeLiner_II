@@ -1,0 +1,45 @@
+{
+  "app_version": "0.6.2",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "shiroko_terror_example",
+    "FileName": "shiroko_terror_example",
+    "DisplayName": "白子＊恐怖",
+    "ImagePath": "texture_files\\student_icons\\Shiroko_Terror_Icon.png",
+    "ColorR": 34,
+    "ColorG": 111,
+    "ColorB": 157,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "ExDuration": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalType": "Damage",
+    "NormalCooldown": {
+      "Value": 1200,
+      "TotalSeconds": 40
+    },
+    "NormalPreCast": {
+      "Value": 165,
+      "TotalSeconds": 5.5
+    },
+    "NormalDuration": {
+      "Value": 40,
+      "TotalSeconds": 1.3333333333333333
+    },
+    "Note": "ex瞬发，ns在ex脱手后的约165帧（5.5s）后命中，跳伤害持续时间40帧（1.33s）\n使用方法：\n- 目标设为自身，拖动设定EX至某时间格内\n- 再将目标设为敌人，拖动设定NS至该EX同时间格内",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
+    "SpecialMechanicId": "none",
+    "Position": "Striker",
+    "Role": "MainC",
+    "ExDefaultTarget": "Self",
+    "NormalDefaultTarget": "Self",
+    "CommonName": "黑子"
+  }
+}

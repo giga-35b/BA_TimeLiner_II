@@ -16,7 +16,7 @@
 
 **本工具还未正式发布，欢迎你成为内测用户！若需要反馈bug/提出建议，请直接私信[联系作者](https://space.bilibili.com/15097920)**
 
-2年前古法编程的旧版考古指路：[BA_TimeLiner](https://github.com/giga-35b/BA_TimeLiner)（不要看，是屎山😭）
+如果你问为什么本工具叫BATL“2”的话……2年前古法编程的旧版考古指路：[BA_TimeLiner](https://github.com/giga-35b/BA_TimeLiner)（不要看，是屎山😭）
 
 
 

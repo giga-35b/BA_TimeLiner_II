@@ -289,15 +289,48 @@ public partial class StudentEditorView : UserControl
         _lastValidNumericText[textBox] = textBox.Text ?? string.Empty;
     }
 
-    private void OnExOptionClockTextChanged(object? sender, TextChangedEventArgs args) =>
+    private void OnExOptionClockTextChanged(object? sender, TextChangedEventArgs args)
+    {
+        if (_isNormalizingText || sender is not TextBox textBox)
+        {
+            return;
+        }
+
+        var isAdvancedSeconds = textBox.Tag is "ex-option-projectile" or "ex-option-recovery";
+        if (isAdvancedSeconds)
+        {
+            if (!TimeDisplayFormatter.IsSecondsEditableText(textBox.Text))
+            {
+                RestoreLastValidText(textBox);
+                return;
+            }
+
+            _lastValidNumericText[textBox] = textBox.Text ?? string.Empty;
+            return;
+        }
+
         OnClockTextChanged(sender, args);
+    }
 
     private void OnExOptionClockLostFocus(object? sender, RoutedEventArgs args)
     {
         if (sender is not TextBox { DataContext: ExSkillEditorItemViewModel option } textBox ||
-            textBox.Tag is not string field ||
-            !TimeDisplayFormatter.TryParseUserInput(textBox.Text, out var value))
+            textBox.Tag is not string field)
         {
+            return;
+        }
+
+        var isAdvancedSeconds = field is "ex-option-projectile" or "ex-option-recovery";
+        var parsed = isAdvancedSeconds
+            ? TimeDisplayFormatter.TryParseSecondsInput(textBox.Text, out var value)
+            : TimeDisplayFormatter.TryParseUserInput(textBox.Text, out value);
+        if (!parsed)
+        {
+            SetNormalizedText(textBox, field == "ex-option-projectile"
+                ? option.ProjectileDisplay
+                : field == "ex-option-recovery"
+                    ? option.RecoveryDisplay
+                    : textBox.Text ?? string.Empty);
             return;
         }
 
@@ -310,6 +343,16 @@ public partial class StudentEditorView : UserControl
         {
             option.DurationSeconds = value;
             SetNormalizedText(textBox, option.DurationDisplay);
+        }
+        else if (field == "ex-option-projectile")
+        {
+            option.ProjectileSeconds = value;
+            SetNormalizedText(textBox, option.ProjectileDisplay);
+        }
+        else if (field == "ex-option-recovery")
+        {
+            option.RecoverySeconds = value;
+            SetNormalizedText(textBox, option.RecoveryDisplay);
         }
     }
 

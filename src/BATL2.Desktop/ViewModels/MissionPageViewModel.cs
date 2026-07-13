@@ -28,6 +28,7 @@ public sealed class MissionPageViewModel : ViewModelBase
     private string _selectedStudentId = string.Empty;
     private readonly List<TargetOptionViewModel> _targetOptions = [];
     private readonly ObservableCollection<MissionStudentChoiceViewModel> _studentSkillChoices = [];
+    private readonly ObservableCollection<InitialCardOrderStudentViewModel> _initialCardOrderStudents = [];
     private readonly ObservableCollection<ExOptionChoiceViewModel> _exOptionChoices = [];
     private readonly ObservableCollection<ExEffectChoiceViewModel> _exEffectChoices = [];
     private readonly List<UnitRef> _exEffectTargets = [];
@@ -38,10 +39,12 @@ public sealed class MissionPageViewModel : ViewModelBase
     private bool _selectedTargetIsAutomaticDefault = true;
     private ExOptionChoiceViewModel? _selectedTimelineExOption;
     private TargetOptionViewModel? _selectedTimelineTargetOption;
+    private bool _selectedTimelineUseCopiedCard;
     private string _newOtherUnitName = string.Empty;
     private bool _hideOtherUnits;
     private double _skillTimeSeconds;
     private int _skillExCost;
+    private bool _skillUseCopiedCard;
     private string _operationStatus = string.Empty;
     private double _snapSeconds = 1.0;
     private string _status = string.Empty;
@@ -61,11 +64,14 @@ public sealed class MissionPageViewModel : ViewModelBase
     private string _selectedTimelineEndTimeText = string.Empty;
     private string _selectedTimelineValueText = string.Empty;
     private string _selectedTimelineNote = string.Empty;
+    private bool _isLoadingSelectedTimelineEditor;
     private double _eventStartSeconds;
     private double _eventEndSeconds;
     private string _eventNote = string.Empty;
     private readonly ObservableCollection<StageMechanicChoiceViewModel> _stageMechanicChoices = [];
+    private readonly ObservableCollection<TargetOptionViewModel> _stageMechanicTargetOptions = [];
     private StageMechanicChoiceViewModel? _selectedStageMechanicChoice;
+    private TargetOptionViewModel? _selectedStageMechanicTargetOption;
     private string? _selectedStageMechanicChangeId;
     private double _stageMechanicPointTimeSeconds;
     private double _stageMechanicIntervalStartSeconds;
@@ -112,6 +118,8 @@ public sealed class MissionPageViewModel : ViewModelBase
         _skillExCost = plan.Students.FirstOrDefault()?.ExCost ?? 0;
         DiagnosticLog.Write("MissionPageViewModel.ctor: RebuildStudentSkillChoices");
         RebuildStudentSkillChoices();
+        DiagnosticLog.Write("MissionPageViewModel.ctor: EnsureInitialCardOrder");
+        EnsureInitialCardOrder(autoConfigureIfEmpty: true);
         DiagnosticLog.Write("MissionPageViewModel.ctor: RebuildTargetOptions");
         RebuildTargetOptions(selectDefault: true);
         DiagnosticLog.Write("MissionPageViewModel.ctor: RebuildStageMechanicChoices");
@@ -495,6 +503,8 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public ObservableCollection<MissionStudentChoiceViewModel> StudentSkillChoices => _studentSkillChoices;
 
+    public ObservableCollection<InitialCardOrderStudentViewModel> InitialCardOrderStudents => _initialCardOrderStudents;
+
     public ObservableCollection<ExOptionChoiceViewModel> ExOptionChoices => _exOptionChoices;
 
     public bool HasMultipleEx => _exOptionChoices.Count > 1;
@@ -580,6 +590,7 @@ public sealed class MissionPageViewModel : ViewModelBase
                 OnPropertyChanged(nameof(SelectedStudent));
                 OnPropertyChanged(nameof(SelectedStudentSummary));
                 SkillExCost = SelectedStudent?.ExCost ?? 0;
+                SkillUseCopiedCard = false;
                 RebuildExOptionChoices();
                 RebuildTargetOptions(selectDefault: true);
                 UpdateSelectedStudentChoice();
@@ -676,10 +687,24 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public int SkillExHalfCost => (int)Math.Ceiling(SkillExCost / 2d);
 
+    public bool SkillUseCopiedCard
+    {
+        get => _skillUseCopiedCard;
+        set => SetProperty(ref _skillUseCopiedCard, value);
+    }
+
+    public bool HasCopyCardMechanicStudent => _plan.Students.Any(HasCopyCardMechanic);
+
     public string OperationStatus
     {
         get => _operationStatus;
-        private set => SetProperty(ref _operationStatus, value);
+        private set
+        {
+            if (SetProperty(ref _operationStatus, value) && !string.IsNullOrWhiteSpace(value))
+            {
+                DiagnosticLog.WriteUserAction("Mission.OperationStatus", value.Replace(Environment.NewLine, " "));
+            }
+        }
     }
 
     public double EventStartSeconds
@@ -718,6 +743,8 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public IReadOnlyList<StageMechanicChoiceViewModel> StageMechanicChoices => _stageMechanicChoices;
 
+    public IReadOnlyList<TargetOptionViewModel> StageMechanicTargetOptions => _stageMechanicTargetOptions;
+
     public StageMechanicChoiceViewModel? SelectedStageMechanicChoice
     {
         get => _selectedStageMechanicChoice;
@@ -725,13 +752,25 @@ public sealed class MissionPageViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedStageMechanicChoice, value))
             {
+                RebuildStageMechanicTargetOptions();
                 OnPropertyChanged(nameof(IsStageMechanicPointSelected));
                 OnPropertyChanged(nameof(IsStageMechanicIntervalSelected));
+                OnPropertyChanged(nameof(IsStageMechanicTargetSelectionEnabled));
             }
         }
     }
 
+    public TargetOptionViewModel? SelectedStageMechanicTargetOption
+    {
+        get => _selectedStageMechanicTargetOption;
+        set => SetProperty(ref _selectedStageMechanicTargetOption, value);
+    }
+
     public bool HasStageMechanicChoices => _stageMechanicChoices.Count > 0;
+
+    public bool IsStageMechanicTargetSelectionEnabled =>
+        SelectedStageMechanicChoice?.RequiresTarget == true &&
+        _stageMechanicTargetOptions.Count > 0;
 
     public bool IsStageMechanicPointSelected =>
         SelectedStageMechanicChoice?.IsPointMechanism == true;
@@ -807,9 +846,18 @@ public sealed class MissionPageViewModel : ViewModelBase
     public bool SelectedTimelineHasValue => _selectedTimelineKind is
         TimelineSelectionKind.Ex or TimelineSelectionKind.RecoveryRate or TimelineSelectionKind.DirectCostChange;
 
+    public bool SelectedTimelineHasValueWithExOption => SelectedTimelineHasValue && SelectedTimelineHasExOption;
+
+    public bool SelectedTimelineHasValueWithoutExOption => SelectedTimelineHasValue && !SelectedTimelineHasExOption;
+
+    public bool SelectedTimelineUsesStandaloneTimeRow => !SelectedTimelineHasValueWithoutExOption;
+
     public bool SelectedTimelineHasTarget => _selectedTimelineKind is TimelineSelectionKind.Ex or TimelineSelectionKind.Normal;
 
     public bool SelectedTimelineHasExOption => _selectedTimelineKind == TimelineSelectionKind.Ex && HasMultipleEx;
+
+    public bool SelectedTimelineCanUseCopiedCard =>
+        _selectedTimelineKind == TimelineSelectionKind.Ex && HasCopyCardMechanicStudent;
 
     public bool SelectedTimelineHasNote => _selectedTimelineKind is
         TimelineSelectionKind.Ex or TimelineSelectionKind.Normal or TimelineSelectionKind.Event or
@@ -835,7 +883,7 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public string SelectedTimelineValueLabel => _selectedTimelineKind switch
     {
-        TimelineSelectionKind.Ex => "EX费用",
+        TimelineSelectionKind.Ex => "费用",
         TimelineSelectionKind.RecoveryRate => "回费速度",
         TimelineSelectionKind.DirectCostChange => "费用增减",
         _ => "数值"
@@ -858,7 +906,9 @@ public sealed class MissionPageViewModel : ViewModelBase
         get => _selectedTimelineExOption;
         set
         {
-            if (SetProperty(ref _selectedTimelineExOption, value) && value is not null)
+            if (SetProperty(ref _selectedTimelineExOption, value) &&
+                value is not null &&
+                !_isLoadingSelectedTimelineEditor)
             {
                 SelectedTimelineValueText = value.Cost.ToString(CultureInfo.InvariantCulture);
             }
@@ -869,6 +919,12 @@ public sealed class MissionPageViewModel : ViewModelBase
     {
         get => _selectedTimelineNote;
         set => SetProperty(ref _selectedTimelineNote, value ?? string.Empty);
+    }
+
+    public bool SelectedTimelineUseCopiedCard
+    {
+        get => _selectedTimelineUseCopiedCard;
+        set => SetProperty(ref _selectedTimelineUseCopiedCard, value);
     }
 
     public double RecoveryNodeTimeSeconds
@@ -1745,6 +1801,7 @@ public sealed class MissionPageViewModel : ViewModelBase
             DiagnosticLog.Write("ImportSelectedTextAxisItems: automatic cost timeline applied");
         }
 
+        AutoConfigureInitialCardOrder(captureUndo: false, refresh: false, updateStatus: false);
         DiagnosticLog.Write("ImportSelectedTextAxisItems: RefreshComputedViews");
         RefreshComputedViews();
         DiagnosticLog.Write("ImportSelectedTextAxisItems: RefreshComputedViews completed");
@@ -1798,7 +1855,8 @@ public sealed class MissionPageViewModel : ViewModelBase
             EffectKind: effect,
             Id: Guid.NewGuid().ToString("N"),
             ExOptionId: exOption?.Id ?? string.Empty,
-            EffectTargets: effectTargets));
+            EffectTargets: effectTargets,
+            IsCopiedCard: kind == SkillKind.Ex && HasCopyCardMechanicStudent ? SkillUseCopiedCard : null));
         OperationStatus = $"已添加 {student.DisplayName} {(kind == SkillKind.Ex ? "EX" : "NS")} @ {FormatCountdown(time)}";
         SkillTimeSeconds = ElapsedToCountdown(time);
         RefreshComputedViews();
@@ -1999,7 +2057,21 @@ public sealed class MissionPageViewModel : ViewModelBase
             return;
         }
 
+        if (choice.RequiresTarget && SelectedStageMechanicTargetOption is null)
+        {
+            OperationStatus = "添加失败：当前机制需要选择对象";
+            return;
+        }
+
         var elapsed = CountdownToElapsed(StageMechanicPointTimeSeconds);
+        var note = StageMechanicNote.Trim();
+        if (choice.MechanismId == StageMechanicsCodec.SendOff &&
+            SelectedStageMechanicTargetOption is { } sendOffTarget)
+        {
+            note = string.IsNullOrWhiteSpace(note)
+                ? $"送人：{sendOffTarget.Label}"
+                : $"送人：{sendOffTarget.Label}｜{note}";
+        }
         CaptureSkillSnapshotForUndo();
         _plan.StageMechanicChanges.Add(new StageMechanicChangePoint(
             choice.MechanismId,
@@ -2007,7 +2079,10 @@ public sealed class MissionPageViewModel : ViewModelBase
             null,
             false,
             Guid.NewGuid().ToString("N"),
-            StageMechanicNote.Trim()));
+            note)
+        {
+            Target = SelectedStageMechanicTargetOption?.Target
+        });
         OperationStatus = $"已添加机制变化点：{choice.DisplayName} @ {FormatCountdown(elapsed)}";
         RefreshComputedViews();
     }
@@ -2138,7 +2213,7 @@ public sealed class MissionPageViewModel : ViewModelBase
                     ? Math.Clamp(ParseIntOrFallback(SelectedTimelineValueText, item.CostOverride ?? student?.ExCost ?? 0), 0, 10)
                     : item.CostOverride;
                 var target = SelectedTimelineTargetOption?.Target ?? item.Target;
-                var exOption = item.Kind == SkillKind.Ex && HasMultipleEx
+                var exOption = item.Kind == SkillKind.Ex
                     ? SelectedTimelineExOption
                     : null;
                 _plan.SkillCasts[index] = item with
@@ -2151,7 +2226,10 @@ public sealed class MissionPageViewModel : ViewModelBase
                         : item.EffectTargets,
                     Note = SelectedTimelineNote.Trim(),
                     ExOptionId = exOption?.Id ?? item.ExOptionId,
-                    EffectKind = exOption?.EffectKind ?? item.EffectKind
+                    EffectKind = exOption?.EffectKind ?? item.EffectKind,
+                    IsCopiedCard = item.Kind == SkillKind.Ex && HasCopyCardMechanicStudent
+                        ? SelectedTimelineUseCopiedCard
+                        : item.IsCopiedCard
                 };
             }
         }
@@ -2246,6 +2324,16 @@ public sealed class MissionPageViewModel : ViewModelBase
         RefreshComputedViews();
         LoadSelectedTimelineEditor();
         OperationStatus = "已应用选中对象的修改";
+    }
+
+    public void ApplySelectedTimelineObjectEditsFromEditor()
+    {
+        if (_isLoadingSelectedTimelineEditor || !HasSelectedTimelineObject)
+        {
+            return;
+        }
+
+        ApplySelectedTimelineObjectEdits();
     }
 
     public void AddCostCheckpoint()
@@ -2404,7 +2492,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         ClearTimelineSelection();
     }
 
-    public void UndoSkillEdit()
+    public void UndoSkillEdit(bool preserveSelection = false)
     {
         if (_undoSkillSnapshots.Count == 0)
         {
@@ -2412,12 +2500,17 @@ public sealed class MissionPageViewModel : ViewModelBase
             return;
         }
 
+        var selection = preserveSelection ? CaptureTimelineSelectionState() : null;
         _redoSkillSnapshots.Push(CreateTimelineEditSnapshot());
         RestoreTimelineEditSnapshot(_undoSkillSnapshots.Pop());
+        if (selection is not null)
+        {
+            RestoreTimelineSelectionState(selection);
+        }
         OperationStatus = "已撤销时间轴编辑";
     }
 
-    public void RedoSkillEdit()
+    public void RedoSkillEdit(bool preserveSelection = false)
     {
         if (_redoSkillSnapshots.Count == 0)
         {
@@ -2425,8 +2518,13 @@ public sealed class MissionPageViewModel : ViewModelBase
             return;
         }
 
+        var selection = preserveSelection ? CaptureTimelineSelectionState() : null;
         _undoSkillSnapshots.Push(CreateTimelineEditSnapshot());
         RestoreTimelineEditSnapshot(_redoSkillSnapshots.Pop());
+        if (selection is not null)
+        {
+            RestoreTimelineSelectionState(selection);
+        }
         OperationStatus = "已重做时间轴编辑";
     }
 
@@ -2470,6 +2568,7 @@ public sealed class MissionPageViewModel : ViewModelBase
 
         SkillExCost = SelectedStudent?.ExCost ?? 0;
         RebuildStudentSkillChoices();
+        AutoConfigureInitialCardOrder(captureUndo: false, refresh: false, updateStatus: false);
         RebuildTargetOptions();
         ResetRecoveryFormula();
         OperationStatus = $"学生列表已更新：{students.Count} 人";
@@ -2532,6 +2631,7 @@ public sealed class MissionPageViewModel : ViewModelBase
 
         SkillExCost = SelectedStudent?.ExCost ?? 0;
         RebuildStudentSkillChoices();
+        AutoConfigureInitialCardOrder(captureUndo: false, refresh: false, updateStatus: false);
         RebuildTargetOptions();
         ClearTimelineSelection();
         RefreshComputedViews();
@@ -2672,6 +2772,129 @@ public sealed class MissionPageViewModel : ViewModelBase
         return mapped.SequenceEqual(targets) ? targets : mapped;
     }
 
+    private static CardOrderSimulationStateViewModel BuildCardOrderState(
+        IReadOnlyList<CardOrderSimulationCardState?> hand,
+        IReadOnlyList<CardOrderSimulationCardState> deck,
+        IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        CardOrderSimulationCardState? nextCard,
+        double currentSeconds,
+        IReadOnlyDictionary<string, double> unavailableUntilByStudentId)
+    {
+        var handCards = hand
+            .Where(card => card is not null && studentsById.ContainsKey(card.StudentId))
+            .Select(card => new CardOrderSimulationCardViewModel(
+                studentsById[card!.StudentId],
+                ReferenceEquals(card, nextCard),
+                card.Kind == CardOrderCardKind.Copied,
+                card.IsCopyTransformPending,
+                card.IsCopyTransformPending ||
+                card.UnavailableUntilSeconds > currentSeconds ||
+                unavailableUntilByStudentId.GetValueOrDefault(card.StudentId) > currentSeconds,
+                WorkspacePaths.Root))
+            .ToArray();
+        var deckCards = deck
+            .Where(card => studentsById.ContainsKey(card.StudentId))
+            .Select(card => new CardOrderSimulationCardViewModel(
+                studentsById[card.StudentId],
+                ReferenceEquals(card, nextCard),
+                false,
+                false,
+                false,
+                WorkspacePaths.Root))
+            .ToArray();
+        return new CardOrderSimulationStateViewModel(handCards, deckCards);
+    }
+
+    private sealed class CardOrderSimulationCardState(
+        string studentId,
+        CardOrderCardKind kind = CardOrderCardKind.Regular,
+        CopiedCard? copiedCard = null)
+    {
+        public string StudentId { get; private set; } = studentId;
+
+        public CardOrderCardKind Kind { get; private set; } = kind;
+
+        public CopiedCard? CopiedCard { get; private set; } = copiedCard;
+
+        public bool IsCopyTransformPending { get; private set; }
+
+        public double UnavailableUntilSeconds { get; private set; }
+
+        public void MarkUnavailableUntil(double seconds) =>
+            UnavailableUntilSeconds = Math.Max(UnavailableUntilSeconds, seconds);
+
+        public void BeginCopyTransform() => IsCopyTransformPending = true;
+
+        public void CompleteCopyTransform(CopiedCard copiedCard)
+        {
+            StudentId = copiedCard.TargetStudentId;
+            Kind = CardOrderCardKind.Copied;
+            CopiedCard = copiedCard;
+            IsCopyTransformPending = false;
+        }
+    }
+
+    private sealed record PendingCopiedCard(
+        double ReadySeconds,
+        CardOrderSimulationCardState Card,
+        CopiedCard CopiedCard);
+
+    private static void DrawCardOrderDeckTop(
+        IList<CardOrderSimulationCardState?> hand,
+        IList<CardOrderSimulationCardState> deck,
+        int handIndex)
+    {
+        if (deck.Count == 0)
+        {
+            hand[handIndex] = null;
+            return;
+        }
+
+        hand[handIndex] = deck[0];
+        deck.RemoveAt(0);
+    }
+
+    private static string AppendCardOrderMessage(string current, string next) =>
+        string.IsNullOrWhiteSpace(current) ? next : $"{current} {next}";
+
+    private static string PrependCardOrderMessage(string current, string next) =>
+        string.IsNullOrWhiteSpace(current) ? next : $"{next}{current}";
+
+    private static string FormatCardActionExLabel(SkillCast skill, StudentSnapshot student)
+    {
+        var options = StudentSkillEffectResolver.GetExOptions(student);
+        if (options.Count <= 1)
+        {
+            return "EX";
+        }
+
+        var option = StudentSkillEffectResolver.ResolveExOption(student, skill.ExOptionId);
+        if (option is null)
+        {
+            return "EX ?";
+        }
+
+        var roman = ExOptionRomanLabel(option.OptionId);
+        return string.IsNullOrWhiteSpace(option.Label) ||
+               string.Equals(option.Label, roman, StringComparison.OrdinalIgnoreCase) ||
+               string.Equals(option.Label, "EX", StringComparison.OrdinalIgnoreCase)
+            ? roman
+            : $"{roman} {option.Label}";
+    }
+
+    private static string ExOptionRomanLabel(string optionId)
+    {
+        var digits = new string(optionId.Where(char.IsDigit).ToArray());
+        return int.TryParse(digits, out var number) ? number switch
+        {
+            1 => "EX I",
+            2 => "EX II",
+            3 => "EX III",
+            4 => "EX IV",
+            _ => $"EX {number}"
+        } : "EX";
+    }
+
     public void SetStudentCompact(string studentId, bool isCompact)
     {
         if (isCompact)
@@ -2712,9 +2935,296 @@ public sealed class MissionPageViewModel : ViewModelBase
         _plan.Students.Insert(targetIndex, student);
 
         RebuildStudentSkillChoices();
+        AutoConfigureInitialCardOrder(captureUndo: false, refresh: false, updateStatus: false);
         RebuildTargetOptions();
         OperationStatus = $"已移动 {student.DisplayName} 至第 {targetIndex + 1} 位";
         RefreshComputedViews();
+    }
+
+    public void AutoConfigureInitialCardOrder(
+        bool captureUndo = true,
+        bool refresh = true,
+        bool updateStatus = true)
+    {
+        if (captureUndo)
+        {
+            CaptureSkillSnapshotForUndo();
+        }
+
+        _plan.InitialCardOrderStudentIds.Clear();
+        _plan.InitialCardOrderStudentIds.AddRange(BuildInitialCardOrderFromSkillOrder());
+        RebuildInitialCardOrderStudents();
+        if (updateStatus)
+        {
+            OperationStatus = _plan.InitialCardOrderStudentIds.Count == 0
+                ? "初始牌序已清空：当前没有上场学生"
+                : "已根据技能顺序自动配置初始牌序";
+        }
+        if (refresh)
+        {
+            RefreshComputedViews();
+        }
+    }
+
+    public void MoveInitialCardOrderStudent(string studentId, int insertionIndex)
+    {
+        EnsureInitialCardOrder(autoConfigureIfEmpty: true);
+        var sourceIndex = _plan.InitialCardOrderStudentIds.FindIndex(id => id == studentId);
+        if (sourceIndex < 0)
+        {
+            return;
+        }
+
+        var targetIndex = Math.Clamp(insertionIndex, 0, _plan.InitialCardOrderStudentIds.Count);
+        if (sourceIndex < targetIndex)
+        {
+            targetIndex--;
+        }
+        targetIndex = Math.Clamp(targetIndex, 0, _plan.InitialCardOrderStudentIds.Count - 1);
+        if (targetIndex == sourceIndex)
+        {
+            return;
+        }
+
+        CaptureSkillSnapshotForUndo();
+        _plan.InitialCardOrderStudentIds.RemoveAt(sourceIndex);
+        _plan.InitialCardOrderStudentIds.Insert(targetIndex, studentId);
+        RebuildInitialCardOrderStudents();
+        OperationStatus = "已调整初始牌序";
+        RefreshComputedViews();
+    }
+
+    public CardOrderSimulationViewModel BuildOrdinaryCardOrderSimulation()
+    {
+        EnsureInitialCardOrder(autoConfigureIfEmpty: true);
+
+        var studentsById = _plan.Students.ToDictionary(student => student.Id, StringComparer.Ordinal);
+        var initialOrder = _plan.InitialCardOrderStudentIds
+            .Where(id => studentsById.ContainsKey(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+        foreach (var student in _plan.Students)
+        {
+            if (!initialOrder.Contains(student.Id, StringComparer.Ordinal))
+            {
+                initialOrder.Add(student.Id);
+            }
+        }
+
+        var handSize = Math.Min(_plan.IsUnrestrictedBattle ? 5 : 3, initialOrder.Count);
+        var hand = initialOrder.Take(handSize)
+            .Select(id => (CardOrderSimulationCardState?)new CardOrderSimulationCardState(id))
+            .ToList();
+        var deck = initialOrder.Skip(handSize)
+            .Select(id => new CardOrderSimulationCardState(id))
+            .ToList();
+        var pendingCopiedCards = new List<PendingCopiedCard>();
+        var unavailableUntilByStudentId = new Dictionary<string, double>(StringComparer.Ordinal);
+        var rows = new List<CardOrderSimulationRowViewModel>();
+        ICardOrderExStateHintProvider exStateHintProvider = new DefaultCardOrderExStateHintProvider();
+        var exSkills = _plan.SkillCasts
+            .Where(skill => skill.Kind == SkillKind.Ex && studentsById.ContainsKey(skill.StudentId))
+            .OrderBy(skill => skill.CastTime.Value)
+            .ToList();
+
+        for (var index = 0; index < exSkills.Count; index++)
+        {
+            var skill = exSkills[index];
+            var student = studentsById[skill.StudentId];
+            for (var pendingIndex = pendingCopiedCards.Count - 1; pendingIndex >= 0; pendingIndex--)
+            {
+                var pending = pendingCopiedCards[pendingIndex];
+                if (pending.ReadySeconds > skill.CastTime.TotalSeconds)
+                {
+                    continue;
+                }
+
+                if (hand.Any(card => ReferenceEquals(card, pending.Card)))
+                {
+                    pending.Card.CompleteCopyTransform(pending.CopiedCard);
+                }
+                pendingCopiedCards.RemoveAt(pendingIndex);
+            }
+
+            var copiedHandIndex = hand.FindIndex(card =>
+                card?.Kind == CardOrderCardKind.Copied &&
+                string.Equals(card.StudentId, skill.StudentId, StringComparison.Ordinal));
+            var regularHandIndex = hand.FindIndex(card =>
+                card?.Kind == CardOrderCardKind.Regular &&
+                !card.IsCopyTransformPending &&
+                string.Equals(card.StudentId, skill.StudentId, StringComparison.Ordinal));
+            var handIndex = skill.IsCopiedCard switch
+            {
+                true => copiedHandIndex,
+                false => regularHandIndex,
+                _ => copiedHandIndex >= 0 ? copiedHandIndex : regularHandIndex
+            };
+            var selectedCard = handIndex >= 0 ? hand[handIndex] : null;
+            var selectedCardIsUnavailable = selectedCard is not null &&
+                                            (selectedCard.IsCopyTransformPending ||
+                                             selectedCard.UnavailableUntilSeconds > skill.CastTime.TotalSeconds ||
+                                             unavailableUntilByStudentId.GetValueOrDefault(selectedCard.StudentId) >
+                                             skill.CastTime.TotalSeconds);
+            var state = BuildCardOrderState(
+                hand,
+                deck,
+                studentsById,
+                selectedCard,
+                skill.CastTime.TotalSeconds,
+                unavailableUntilByStudentId);
+            var isInHand = handIndex >= 0;
+            var canRelease = isInHand && !selectedCardIsUnavailable;
+            var message = skill.IsCopiedCard is null && copiedHandIndex >= 0 && regularHandIndex >= 0
+                ? "原牌与复制牌同时在手，默认使用复制牌"
+                : string.Empty;
+            if (selectedCardIsUnavailable)
+            {
+                message = AppendCardOrderMessage(message, "该 EX 仍处于前摇或后摇中，当前不可释放。");
+            }
+            var context = new CardOrderExStateContext(
+                _plan,
+                skill,
+                student,
+                index + 1,
+                selectedCard?.Kind ?? CardOrderCardKind.Regular,
+                selectedCard?.CopiedCard,
+                regularHandIndex >= 0,
+                deck.Any(card => string.Equals(card.StudentId, skill.StudentId, StringComparison.Ordinal)));
+            var stateHint = exStateHintProvider.BeforeEx(context);
+            var selectedOptionForLock = StudentSkillEffectResolver.ResolveExOption(student, skill.ExOptionId);
+            var animationReadySeconds = skill.CastTime.TotalSeconds +
+                                        Math.Max(0, selectedOptionForLock?.PreCastSeconds ?? student.ExPreCast.TotalSeconds) +
+                                        Math.Max(0, selectedOptionForLock?.RecoverySeconds ?? 0);
+            var actionHintText = stateHint.Text;
+            var actionHintIsWarning = stateHint.IsWarning;
+            var resolution = new CardOrderExResolution();
+            if (canRelease)
+            {
+                var usedCard = hand[handIndex]!;
+                if (stateHint.CardFlowBehavior == CardOrderCardFlowBehavior.TransformToCopiedCardAfterPreCast &&
+                    usedCard.Kind == CardOrderCardKind.Regular &&
+                    !string.IsNullOrWhiteSpace(stateHint.CopiedTargetStudentId))
+                {
+                    usedCard.BeginCopyTransform();
+                    usedCard.MarkUnavailableUntil(animationReadySeconds);
+                    var option = StudentSkillEffectResolver.ResolveExOption(student, skill.ExOptionId);
+                    var readySeconds = skill.CastTime.TotalSeconds +
+                                       Math.Max(0, option?.PreCastSeconds ?? student.ExPreCast.TotalSeconds);
+                    var copiedCard = new CopiedCard(student.Id, stateHint.CopiedTargetStudentId);
+                    if (readySeconds <= skill.CastTime.TotalSeconds)
+                    {
+                        usedCard.CompleteCopyTransform(copiedCard);
+                    }
+                    else
+                    {
+                        pendingCopiedCards.Add(new PendingCopiedCard(readySeconds, usedCard, copiedCard));
+                    }
+                }
+                else if (usedCard.Kind == CardOrderCardKind.Copied)
+                {
+                    var returnRequested = !string.IsNullOrWhiteSpace(stateHint.RequestedReturnStudentId);
+                    var returnSucceeded = false;
+                    if (returnRequested)
+                    {
+                        var returnedCardIndex = deck.FindIndex(card =>
+                            card.Kind == CardOrderCardKind.Regular &&
+                            string.Equals(
+                                card.StudentId,
+                                stateHint.RequestedReturnStudentId,
+                                StringComparison.Ordinal));
+                        if (returnedCardIndex >= 0)
+                        {
+                            hand[handIndex] = deck[returnedCardIndex];
+                            deck.RemoveAt(returnedCardIndex);
+                            returnSucceeded = true;
+                        }
+                    }
+
+                    if (!returnSucceeded)
+                    {
+                        DrawCardOrderDeckTop(hand, deck, handIndex);
+                        if (returnRequested)
+                        {
+                            actionHintText = PrependCardOrderMessage(
+                                actionHintText,
+                                context.IsOriginalCardInHand
+                                    ? "目标原牌已在手中，回手失败。"
+                                    : "目标原牌不在牌堆中，回手失败。");
+                            actionHintIsWarning = true;
+                        }
+                    }
+
+                    if (usedCard.CopiedCard is { } copiedCard)
+                    {
+                        deck.Add(new CardOrderSimulationCardState(copiedCard.CreatedByStudentId));
+                    }
+                    resolution = new CardOrderExResolution(returnRequested, returnSucceeded);
+                }
+                else if (stateHint.CardFlowBehavior == CardOrderCardFlowBehavior.ReturnToSameHandSlot)
+                {
+                    usedCard.MarkUnavailableUntil(animationReadySeconds);
+                    resolution = new CardOrderExResolution(true, true);
+                }
+                else if (deck.Count > 0)
+                {
+                    hand[handIndex] = deck[0];
+                    deck.RemoveAt(0);
+                    deck.Add(usedCard);
+                }
+                else
+                {
+                    message = AppendCardOrderMessage(message, "牌堆为空，手牌不变。");
+                }
+
+                unavailableUntilByStudentId[student.Id] = Math.Max(
+                    unavailableUntilByStudentId.GetValueOrDefault(student.Id),
+                    animationReadySeconds);
+            }
+            else if (!isInHand)
+            {
+                message = "该 EX 释放时不在当前手牌中；普通牌序下不可实现。";
+                var deckIndex = deck.FindIndex(card =>
+                    string.Equals(card.StudentId, skill.StudentId, StringComparison.Ordinal));
+                if (deckIndex >= 0)
+                {
+                    var usedCard = deck[deckIndex];
+                    deck.RemoveAt(deckIndex);
+                    deck.Add(usedCard);
+                }
+            }
+
+            var action = new CardOrderSimulationActionViewModel(
+                index + 1,
+                FormatCountdown(skill.CastTime.TotalSeconds),
+                student,
+                FormatCardActionExLabel(skill, student) +
+                (selectedCard?.Kind == CardOrderCardKind.Copied ? "（复制牌）" : string.Empty),
+                actionHintText,
+                actionHintIsWarning,
+                WorkspacePaths.Root);
+            rows.Add(new CardOrderSimulationRowViewModel(action, state, message));
+            if (!isInHand || canRelease)
+            {
+                exStateHintProvider.AfterEx(context, resolution);
+            }
+        }
+        if (rows.Count == 0)
+        {
+            rows.Add(new CardOrderSimulationRowViewModel(
+                null,
+                BuildCardOrderState(
+                    hand,
+                    deck,
+                    studentsById,
+                    null,
+                    0,
+                    unavailableUntilByStudentId)));
+        }
+
+        var note = initialOrder.Count == 0
+            ? "当前没有上场学生，无法模拟牌序。"
+            : "普通牌序模拟：已处理普通循环、部分连发与莉音复制牌机制；送人退场等其余特殊牌序机制暂只提示，不会改变作战计划。";
+        return new CardOrderSimulationViewModel(rows, handSize, note);
     }
 
     public bool SaveMission()
@@ -2747,6 +3257,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         _selectedStudentId = string.Empty;
         _skillExCost = 0;
         RebuildStudentSkillChoices();
+        EnsureInitialCardOrder(autoConfigureIfEmpty: true);
         RebuildTargetOptions(selectDefault: true);
         RebuildStageMechanicChoices();
         InitializeCountdownInputs();
@@ -2913,7 +3424,8 @@ public sealed class MissionPageViewModel : ViewModelBase
             Note: string.IsNullOrWhiteSpace(action.Note) ? action.SourceLine : action.Note,
             Id: Guid.NewGuid().ToString("N"),
             ExOptionId: exOption?.OptionId ?? string.Empty,
-            EffectTargets: BuildDefaultExEffectTargets(student, exOption, target));
+            EffectTargets: BuildDefaultExEffectTargets(student, exOption, target),
+            IsCopiedCard: action.IsCopiedCard);
         lastElapsed = Math.Max(lastElapsed, elapsed);
         return true;
     }
@@ -3378,13 +3890,110 @@ public sealed class MissionPageViewModel : ViewModelBase
         }
         UpdateSelectedStudentChoice();
         RebuildExOptionChoices();
+        RebuildStageMechanicTargetOptions();
         OnPropertyChanged(nameof(StudentSkillChoices));
+        OnPropertyChanged(nameof(HasCopyCardMechanicStudent));
+    }
+
+    private static bool HasCopyCardMechanic(StudentSnapshot student) =>
+        StudentMechanicRuleRouter.Route(student.MechanicsJson)
+            .ExCardOrderCharacters
+            .Any(character => string.Equals(character, "rio", StringComparison.OrdinalIgnoreCase));
+
+    private void EnsureInitialCardOrder(bool autoConfigureIfEmpty)
+    {
+        if (_plan.Students.Count == 0)
+        {
+            if (_plan.InitialCardOrderStudentIds.Count > 0)
+            {
+                _plan.InitialCardOrderStudentIds.Clear();
+            }
+            RebuildInitialCardOrderStudents();
+            return;
+        }
+
+        if (autoConfigureIfEmpty && _plan.InitialCardOrderStudentIds.Count == 0)
+        {
+            _plan.InitialCardOrderStudentIds.AddRange(BuildInitialCardOrderFromSkillOrder());
+            RebuildInitialCardOrderStudents();
+            return;
+        }
+
+        var validIds = _plan.Students.Select(student => student.Id).ToHashSet(StringComparer.Ordinal);
+        var sanitized = new List<string>();
+        foreach (var id in _plan.InitialCardOrderStudentIds)
+        {
+            if (validIds.Contains(id) && !sanitized.Contains(id, StringComparer.Ordinal))
+            {
+                sanitized.Add(id);
+            }
+        }
+
+        foreach (var student in _plan.Students)
+        {
+            if (!sanitized.Contains(student.Id, StringComparer.Ordinal))
+            {
+                sanitized.Add(student.Id);
+            }
+        }
+
+        if (!sanitized.SequenceEqual(_plan.InitialCardOrderStudentIds, StringComparer.Ordinal))
+        {
+            _plan.InitialCardOrderStudentIds.Clear();
+            _plan.InitialCardOrderStudentIds.AddRange(sanitized);
+        }
+        RebuildInitialCardOrderStudents();
+    }
+
+    private List<string> BuildInitialCardOrderFromSkillOrder()
+    {
+        var validIds = _plan.Students.Select(student => student.Id).ToHashSet(StringComparer.Ordinal);
+        var result = new List<string>();
+
+        foreach (var studentId in _plan.SkillCasts
+                     .Where(skill => skill.Kind == SkillKind.Ex && validIds.Contains(skill.StudentId))
+                     .OrderBy(skill => skill.CastTime.Value)
+                     .Select(skill => skill.StudentId))
+        {
+            if (!result.Contains(studentId, StringComparer.Ordinal))
+            {
+                result.Add(studentId);
+            }
+        }
+
+        foreach (var student in _plan.Students)
+        {
+            if (!result.Contains(student.Id, StringComparer.Ordinal))
+            {
+                result.Add(student.Id);
+            }
+        }
+
+        return result;
+    }
+
+    private void RebuildInitialCardOrderStudents()
+    {
+        _initialCardOrderStudents.Clear();
+        var studentsById = _plan.Students.ToDictionary(student => student.Id, StringComparer.Ordinal);
+        foreach (var studentId in _plan.InitialCardOrderStudentIds)
+        {
+            if (studentsById.TryGetValue(studentId, out var student))
+            {
+                _initialCardOrderStudents.Add(new InitialCardOrderStudentViewModel(student, WorkspacePaths.Root));
+            }
+        }
+        OnPropertyChanged(nameof(InitialCardOrderStudents));
     }
 
     private void RebuildStageMechanicChoices()
     {
         var previousId = SelectedStageMechanicChoice?.MechanismId;
         _stageMechanicChoices.Clear();
+        _stageMechanicChoices.Add(StageMechanicChoiceViewModel.BuiltInPoint(
+            StageMechanicsCodec.SendOff,
+            "送人",
+            StageMechanicTargetScope.Students));
         if (StageMechanicsCodec.TryParse(_plan.StageMechanicsJson, out var profile, out _))
         {
             foreach (var rule in profile.Rules.Where(rule => !string.IsNullOrWhiteSpace(rule.MechanismId)))
@@ -3398,6 +4007,26 @@ public sealed class MissionPageViewModel : ViewModelBase
             _stageMechanicChoices.FirstOrDefault();
         OnPropertyChanged(nameof(StageMechanicChoices));
         OnPropertyChanged(nameof(HasStageMechanicChoices));
+        RebuildStageMechanicTargetOptions();
+    }
+
+    private void RebuildStageMechanicTargetOptions()
+    {
+        var previous = SelectedStageMechanicTargetOption?.Target;
+        _stageMechanicTargetOptions.Clear();
+        if (SelectedStageMechanicChoice?.TargetScope == StageMechanicTargetScope.Students)
+        {
+            foreach (var student in _plan.Students)
+            {
+                _stageMechanicTargetOptions.Add(new TargetOptionViewModel(student.DisplayName, UnitRef.Student(student.Id)));
+            }
+        }
+
+        SelectedStageMechanicTargetOption =
+            _stageMechanicTargetOptions.FirstOrDefault(option => previous is not null && option.Target == previous) ??
+            _stageMechanicTargetOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(StageMechanicTargetOptions));
+        OnPropertyChanged(nameof(IsStageMechanicTargetSelectionEnabled));
     }
 
     private void RebuildExOptionChoices()
@@ -3537,6 +4166,19 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     private void LoadSelectedTimelineEditor()
     {
+        _isLoadingSelectedTimelineEditor = true;
+        try
+        {
+            LoadSelectedTimelineEditorCore();
+        }
+        finally
+        {
+            _isLoadingSelectedTimelineEditor = false;
+        }
+    }
+
+    private void LoadSelectedTimelineEditorCore()
+    {
         _selectedTimelineKind = TimelineSelectionKind.None;
         SelectedTimelineTitle = string.Empty;
         SelectedTimelineTimeText = string.Empty;
@@ -3545,6 +4187,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         SelectedTimelineTargetOption = null;
         SelectedTimelineExOption = null;
         SelectedTimelineNote = string.Empty;
+        SelectedTimelineUseCopiedCard = false;
 
         if (!string.IsNullOrWhiteSpace(_selectedTimelineSkillId) &&
             _plan.SkillCasts.FirstOrDefault(item => item.Id == _selectedTimelineSkillId) is { } skill)
@@ -3561,6 +4204,7 @@ public sealed class MissionPageViewModel : ViewModelBase
             SelectedTimelineExOption = _exOptionChoices.FirstOrDefault(option => option.Id == skill.ExOptionId)
                 ?? _exOptionChoices.FirstOrDefault();
             SelectedTimelineNote = skill.Note;
+            SelectedTimelineUseCopiedCard = skill.IsCopiedCard == true;
         }
         else if (!string.IsNullOrWhiteSpace(_selectedTimelineEventId) &&
                  _plan.Events.FirstOrDefault(item => item.Id == _selectedTimelineEventId) is { } missionEvent)
@@ -3616,6 +4260,10 @@ public sealed class MissionPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedTimelineHasValue));
         OnPropertyChanged(nameof(SelectedTimelineHasTarget));
         OnPropertyChanged(nameof(SelectedTimelineHasExOption));
+        OnPropertyChanged(nameof(SelectedTimelineHasValueWithExOption));
+        OnPropertyChanged(nameof(SelectedTimelineHasValueWithoutExOption));
+        OnPropertyChanged(nameof(SelectedTimelineUsesStandaloneTimeRow));
+        OnPropertyChanged(nameof(SelectedTimelineCanUseCopiedCard));
         OnPropertyChanged(nameof(SelectedTimelineHasNote));
         OnPropertyChanged(nameof(SelectedTimelineValueLabel));
     }
@@ -3728,7 +4376,58 @@ public sealed class MissionPageViewModel : ViewModelBase
             _plan.StageMechanicChanges.ToList(),
             _plan.SuppressedAutomaticStageMechanicIds.ToHashSet(StringComparer.Ordinal),
             _plan.MaxCost,
-            _plan.CompactStudentIds.ToHashSet(StringComparer.Ordinal));
+            _plan.CompactStudentIds.ToHashSet(StringComparer.Ordinal),
+            _plan.InitialCardOrderStudentIds.ToList());
+
+    private TimelineSelectionState CaptureTimelineSelectionState() =>
+        new(
+            _selectedTimelineSkillId,
+            _selectedTimelineEventId,
+            _selectedStageMechanicChangeId,
+            _selectedCostCheckpointId,
+            _selectedDirectCostChangeId);
+
+    private void RestoreTimelineSelectionState(TimelineSelectionState selection)
+    {
+        _selectedTimelineSkillId = !string.IsNullOrWhiteSpace(selection.SkillId) &&
+                                   _plan.SkillCasts.Any(item => item.Id == selection.SkillId)
+            ? selection.SkillId
+            : null;
+        _selectedTimelineEventId = !string.IsNullOrWhiteSpace(selection.EventId) &&
+                                   _plan.Events.Any(item => item.Id == selection.EventId)
+            ? selection.EventId
+            : null;
+        _selectedStageMechanicChangeId = !string.IsNullOrWhiteSpace(selection.StageMechanicChangeId) &&
+                                         _plan.StageMechanicChanges.Any(item => item.Id == selection.StageMechanicChangeId)
+            ? selection.StageMechanicChangeId
+            : null;
+        _selectedCostCheckpointId = !string.IsNullOrWhiteSpace(selection.CostCheckpointId) &&
+                                    _plan.CostCheckpoints.Any(item => item.Id == selection.CostCheckpointId)
+            ? selection.CostCheckpointId
+            : null;
+        _selectedDirectCostChangeId = !string.IsNullOrWhiteSpace(selection.DirectCostChangeId) &&
+                                      _plan.DirectCostChanges.Any(item => item.Id == selection.DirectCostChangeId)
+            ? selection.DirectCostChangeId
+            : null;
+
+        if (_selectedTimelineSkillId is null &&
+            _selectedTimelineEventId is null &&
+            _selectedStageMechanicChangeId is null &&
+            _selectedCostCheckpointId is null &&
+            _selectedDirectCostChangeId is null)
+        {
+            ClearTimelineSelection();
+            return;
+        }
+
+        if (!string.IsNullOrWhiteSpace(_selectedTimelineSkillId) &&
+            _plan.SkillCasts.FirstOrDefault(item => item.Id == _selectedTimelineSkillId) is { } selectedSkill)
+        {
+            SelectedStudentId = selectedSkill.StudentId;
+        }
+        LoadSelectedTimelineEditor();
+        OnPropertyChanged(nameof(CanDeleteSelectedTimelineObject));
+    }
 
     private bool SnapshotMatchesCurrentPlan(TimelineEditSnapshot snapshot) =>
         snapshot.SkillCasts.SequenceEqual(_plan.SkillCasts) &&
@@ -3740,7 +4439,8 @@ public sealed class MissionPageViewModel : ViewModelBase
         snapshot.StageMechanicChanges.SequenceEqual(_plan.StageMechanicChanges) &&
         snapshot.SuppressedAutomaticStageMechanicIds.SetEquals(_plan.SuppressedAutomaticStageMechanicIds) &&
         Math.Abs(snapshot.MaxCost - _plan.MaxCost) < 0.0001 &&
-        snapshot.CompactStudentIds.SetEquals(_plan.CompactStudentIds);
+        snapshot.CompactStudentIds.SetEquals(_plan.CompactStudentIds) &&
+        snapshot.InitialCardOrderStudentIds.SequenceEqual(_plan.InitialCardOrderStudentIds);
 
     private void RestoreTimelineEditSnapshot(TimelineEditSnapshot snapshot)
     {
@@ -3770,12 +4470,16 @@ public sealed class MissionPageViewModel : ViewModelBase
         {
             _plan.CompactStudentIds.Add(studentId);
         }
+        _plan.InitialCardOrderStudentIds.Clear();
+        _plan.InitialCardOrderStudentIds.AddRange(snapshot.InitialCardOrderStudentIds);
+        EnsureInitialCardOrder(autoConfigureIfEmpty: true);
         if (_plan.Students.All(student => student.Id != _selectedStudentId))
         {
             _selectedStudentId = _plan.Students.FirstOrDefault()?.Id ?? string.Empty;
         }
         SkillExCost = SelectedStudent?.ExCost ?? 0;
         RebuildStudentSkillChoices();
+        RebuildInitialCardOrderStudents();
         RebuildTargetOptions(selectDefault: studentListChanged);
         RebuildStageMechanicChoices();
         ClearTimelineSelection();
@@ -3818,7 +4522,15 @@ public sealed class MissionPageViewModel : ViewModelBase
         List<StageMechanicChangePoint> StageMechanicChanges,
         HashSet<string> SuppressedAutomaticStageMechanicIds,
         double MaxCost,
-        HashSet<string> CompactStudentIds);
+        HashSet<string> CompactStudentIds,
+        List<string> InitialCardOrderStudentIds);
+
+    private sealed record TimelineSelectionState(
+        string? SkillId,
+        string? EventId,
+        string? StageMechanicChangeId,
+        string? CostCheckpointId,
+        string? DirectCostChangeId);
 }
 
 public enum TimelineSelectionKind
@@ -3840,7 +4552,28 @@ public sealed class StageMechanicChoiceViewModel
         DisplayName = string.IsNullOrWhiteSpace(rule.DisplayName) ? rule.MechanismId : rule.DisplayName;
         RuleType = rule.Type;
         TimingMode = rule.Timing.Mode;
+        TargetScope = StageMechanicTargetScope.None;
     }
+
+    private StageMechanicChoiceViewModel(
+        string mechanismId,
+        string displayName,
+        string ruleType,
+        string timingMode,
+        StageMechanicTargetScope targetScope)
+    {
+        MechanismId = mechanismId;
+        DisplayName = displayName;
+        RuleType = ruleType;
+        TimingMode = timingMode;
+        TargetScope = targetScope;
+    }
+
+    public static StageMechanicChoiceViewModel BuiltInPoint(
+        string mechanismId,
+        string displayName,
+        StageMechanicTargetScope targetScope) =>
+        new(mechanismId, displayName, "built_in", StageMechanicTimingModes.ManualPoint, targetScope);
 
     public string MechanismId { get; }
 
@@ -3850,6 +4583,10 @@ public sealed class StageMechanicChoiceViewModel
 
     public string TimingMode { get; }
 
+    public StageMechanicTargetScope TargetScope { get; }
+
+    public bool RequiresTarget => TargetScope != StageMechanicTargetScope.None;
+
     public bool IsPointMechanism => TimingMode is
         StageMechanicTimingModes.ManualPoint or
         StageMechanicTimingModes.FixedPoint or
@@ -3858,6 +4595,12 @@ public sealed class StageMechanicChoiceViewModel
     public bool IsIntervalMechanism => !IsPointMechanism;
 
     public override string ToString() => DisplayName;
+}
+
+public enum StageMechanicTargetScope
+{
+    None,
+    Students
 }
 
 public sealed record TextAxisImportSettings(string ApiKey, string AppVersion = "");

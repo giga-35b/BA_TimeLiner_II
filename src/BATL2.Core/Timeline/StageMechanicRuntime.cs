@@ -140,6 +140,34 @@ public static class StageMechanicRuntime
         return effects;
     }
 
+    public static IReadOnlyList<StageStudentDefeatEffect> GetStudentDefeatEffects(MissionPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return plan.StageMechanicChanges
+            .Where(change =>
+                string.Equals(change.MechanismId, StageMechanicsCodec.SendOff, StringComparison.Ordinal) &&
+                change.Target is { Kind: UnitKind.Student } &&
+                !string.IsNullOrWhiteSpace(change.Target.Id))
+            .Select(change => new StageStudentDefeatEffect(
+                change.StartTime,
+                change.Target!.Id,
+                change.Id,
+                GetChangeDisplayName(null, change)))
+            .ToArray();
+    }
+
+    public static IReadOnlyList<StageCardOrderRemovalEffect> GetCardOrderRemovalEffects(MissionPlan plan)
+    {
+        ArgumentNullException.ThrowIfNull(plan);
+        return GetStudentDefeatEffects(plan)
+            .Select(effect => new StageCardOrderRemovalEffect(
+                effect.Time,
+                effect.StudentId,
+                effect.ChangeId,
+                effect.DisplayName))
+            .ToArray();
+    }
+
     public static void AppendDerivedIntervals(MissionPlan plan, ICollection<DerivedTimelineInterval> intervals)
     {
         Synchronize(plan);
@@ -447,6 +475,11 @@ public static class StageMechanicRuntime
 
     public static string GetChangeDisplayName(StageMechanicRule? rule, StageMechanicChangePoint change)
     {
+        if (string.Equals(change.MechanismId, StageMechanicsCodec.SendOff, StringComparison.Ordinal))
+        {
+            return string.IsNullOrWhiteSpace(change.Note) ? "送人" : change.Note;
+        }
+
         if (change.Id.StartsWith("fixed-stage:", StringComparison.Ordinal) &&
             !string.IsNullOrWhiteSpace(change.Note) &&
             !change.Note.StartsWith("自动：", StringComparison.Ordinal))
@@ -542,5 +575,17 @@ public sealed record StageDirectCostEffect(
     TimeTick Time,
     double Amount,
     string MechanismId,
+    string ChangeId,
+    string DisplayName);
+
+public sealed record StageStudentDefeatEffect(
+    TimeTick Time,
+    string StudentId,
+    string ChangeId,
+    string DisplayName);
+
+public sealed record StageCardOrderRemovalEffect(
+    TimeTick Time,
+    string StudentId,
     string ChangeId,
     string DisplayName);

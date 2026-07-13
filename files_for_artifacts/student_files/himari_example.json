@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.25",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "himari_example",
+    "FileName": "himari_example",
+    "DisplayName": "日鞠",
+    "ImagePath": "texture_files\\student_icons\\Himari_Icon.png",
+    "ColorR": 190,
+    "ColorG": 136,
+    "ColorB": 2,
+    "ExCost": 3,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 30,
+      "TotalSeconds": 1
+    },
+    "ExDuration": {
+      "Value": 464,
+      "TotalSeconds": 15.466666666666667
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 900,
+      "TotalSeconds": 30
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 821,
+      "TotalSeconds": 27.366666666666667
+    },
+    "Note": "按s2算，已考虑19%buff持续力提升",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"global_cost\",\r\n      \"parameters\": {\r\n        \"effect\": \"recovery_rate\",\r\n        \"activation\": \"always\",\r\n        \"target\": \"all_students\",\r\n        \"operation\": \"ratio\",\r\n        \"value\": 0.202,\r\n        \"stacking\": \"max\",\r\n        \"stack_group\": \"global_recovery_halo\"\r\n      }\r\n    }\r\n  ]\r\n}",
+    "SpecialMechanicId": "backline_recovery_halo",
+    "Position": "Special",
+    "Role": "Support",
+    "ExDefaultTarget": "MainC",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": "轮椅"
+  }
+}

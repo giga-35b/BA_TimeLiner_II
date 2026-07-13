@@ -12,6 +12,7 @@ public sealed class AutomaticCostTimelineBuilder
         var directEffects = new List<(string StudentName, StudentCostMechanicEffect Effect)>();
         var descriptions = new List<string>();
         var boundarySources = new Dictionary<int, HashSet<string>>();
+        var defeatEffects = StageMechanicRuntime.GetStudentDefeatEffects(plan);
 
         foreach (var student in plan.Students)
         {
@@ -71,6 +72,11 @@ public sealed class AutomaticCostTimelineBuilder
             boundaryTicks.Add(activeEffect.StartTick);
             boundaryTicks.Add(activeEffect.EndTick);
         }
+        foreach (var defeatEffect in defeatEffects)
+        {
+            boundaryTicks.Add(defeatEffect.Time.Value);
+            AddBoundarySource(boundarySources, defeatEffect.Time.Value, defeatEffect.DisplayName);
+        }
         if (plan.InitialCostDelay.Value > 0)
         {
             AddBoundarySource(boundarySources, 0, "初始回费延迟");
@@ -84,7 +90,7 @@ public sealed class AutomaticCostTimelineBuilder
             .Order()
             .Select(tick => new CostCheckpoint(
                 new TimeTick(tick),
-                CalculateRecoveryPerSecond(plan, activeEffects, tick),
+                CalculateRecoveryPerSecond(plan, activeEffects, defeatEffects, tick),
                 Guid.NewGuid().ToString("N"),
                 boundarySources.TryGetValue(tick, out var sources)
                     ? string.Join(" + ", sources)
@@ -113,6 +119,7 @@ public sealed class AutomaticCostTimelineBuilder
     private static double CalculateRecoveryPerSecond(
         MissionPlan plan,
         IReadOnlyList<ActiveRecoveryEffect> activeEffects,
+        IReadOnlyList<StageStudentDefeatEffect> defeatEffects,
         int tick)
     {
         if (tick < plan.InitialCostDelay.Value)
@@ -123,6 +130,11 @@ public sealed class AutomaticCostTimelineBuilder
         var total = 0d;
         foreach (var student in plan.Students)
         {
+            if (defeatEffects.Any(effect => effect.StudentId == student.Id && effect.Time.Value <= tick))
+            {
+                continue;
+            }
+
             var applicable = activeEffects
                 .Where(item =>
                     item.StartTick <= tick && tick < item.EndTick &&

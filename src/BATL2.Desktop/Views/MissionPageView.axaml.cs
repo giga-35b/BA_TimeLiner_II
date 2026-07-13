@@ -31,6 +31,10 @@ public partial class MissionPageView : UserControl
     private Control? _createDragSource;
     private string? _createDragTag;
     private bool _isCreateDragging;
+    private Border? _draggedInitialCardOrderCard;
+    private InitialCardOrderStudentViewModel? _draggedInitialCardOrderStudent;
+    private Point _initialCardOrderDragStart;
+    private bool _isInitialCardOrderDragging;
 
     public MissionPageView()
     {
@@ -76,8 +80,8 @@ public partial class MissionPageView : UserControl
         MissionTimeline.CostMarkerDragChanged += OnCostMarkerDragChanged;
         MissionTimeline.CostMarkerDragCompleted += OnSkillDragCompleted;
         MissionTimeline.CostMarkerDeleteRequested += OnCostMarkerDeleteRequested;
-        MissionTimeline.UndoRequested += (_, _) => GetMission()?.UndoSkillEdit();
-        MissionTimeline.RedoRequested += (_, _) => GetMission()?.RedoSkillEdit();
+        MissionTimeline.UndoRequested += (_, _) => UndoSkillEditWithEditorRefresh();
+        MissionTimeline.RedoRequested += (_, _) => RedoSkillEditWithEditorRefresh();
         TimelineHorizontalScrollBar.PropertyChanged += OnTimelineScrollBarPropertyChanged;
     }
 
@@ -249,6 +253,152 @@ public partial class MissionPageView : UserControl
     private void OnStudentReorderRequested(object? sender, StudentReorderEventArgs args) =>
         GetMission()?.MoveStudent(args.StudentId, args.InsertionIndex);
 
+    private void OnAutoConfigureInitialCardOrderClick(object? sender, RoutedEventArgs args) =>
+        GetMission()?.AutoConfigureInitialCardOrder();
+
+    private async void OnOpenCardOrderSimulationClick(object? sender, RoutedEventArgs args)
+    {
+        if (GetMission() is not { } mission || TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        var window = new CardOrderSimulationWindow
+        {
+            DataContext = mission.BuildOrdinaryCardOrderSimulation()
+        };
+        ApplyDialogTheme(window, owner);
+        await window.ShowDialog(owner);
+    }
+
+    private void OnInitialCardOrderPointerPressed(object? sender, PointerPressedEventArgs args)
+    {
+        if (sender is not Border { Tag: InitialCardOrderStudentViewModel item } card)
+        {
+            return;
+        }
+
+        var point = args.GetCurrentPoint(card);
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        _draggedInitialCardOrderCard = card;
+        _draggedInitialCardOrderStudent = item;
+        _initialCardOrderDragStart = args.GetPosition(InitialCardOrderDragSurface);
+        _isInitialCardOrderDragging = false;
+        InitialCardOrderInsertionLine.IsVisible = false;
+        args.Pointer.Capture(card);
+        args.Handled = true;
+    }
+
+    private void OnInitialCardOrderPointerMoved(object? sender, PointerEventArgs args)
+    {
+        if (_draggedInitialCardOrderCard is null || _draggedInitialCardOrderStudent is null)
+        {
+            return;
+        }
+
+        var point = args.GetCurrentPoint(_draggedInitialCardOrderCard);
+        if (!point.Properties.IsLeftButtonPressed)
+        {
+            return;
+        }
+
+        var position = args.GetPosition(InitialCardOrderDragSurface);
+        if (!_isInitialCardOrderDragging &&
+            Math.Abs(position.Y - _initialCardOrderDragStart.Y) < 4 &&
+            Math.Abs(position.X - _initialCardOrderDragStart.X) < 4)
+        {
+            return;
+        }
+
+        _isInitialCardOrderDragging = true;
+        _draggedInitialCardOrderCard.Opacity = 0.55;
+        UpdateInitialCardOrderInsertionLine(position.X);
+        args.Handled = true;
+    }
+
+    private void OnInitialCardOrderPointerReleased(object? sender, PointerReleasedEventArgs args)
+    {
+        if (_draggedInitialCardOrderCard is null || _draggedInitialCardOrderStudent is null)
+        {
+            ResetInitialCardOrderDrag();
+            return;
+        }
+
+        if (_isInitialCardOrderDragging && GetMission() is { } mission)
+        {
+            var pointerX = args.GetPosition(InitialCardOrderDragSurface).X;
+            var insertionIndex = GetInitialCardOrderInsertionIndex(pointerX, out _);
+            mission.MoveInitialCardOrderStudent(_draggedInitialCardOrderStudent.Id, insertionIndex);
+        }
+
+        args.Pointer.Capture(null);
+        ResetInitialCardOrderDrag();
+        args.Handled = true;
+    }
+
+    private void OnInitialCardOrderPointerCaptureLost(object? sender, PointerCaptureLostEventArgs args) =>
+        ResetInitialCardOrderDrag();
+
+    private void ResetInitialCardOrderDrag()
+    {
+        if (_draggedInitialCardOrderCard is not null)
+        {
+            _draggedInitialCardOrderCard.Opacity = 1;
+        }
+        _draggedInitialCardOrderCard = null;
+        _draggedInitialCardOrderStudent = null;
+        _isInitialCardOrderDragging = false;
+        InitialCardOrderInsertionLine.IsVisible = false;
+    }
+
+    private void UpdateInitialCardOrderInsertionLine(double pointerX)
+    {
+        var insertionIndex = GetInitialCardOrderInsertionIndex(pointerX, out var lineX);
+        _ = insertionIndex;
+        InitialCardOrderInsertionLine.Margin = new Thickness(Math.Max(0, lineX - 1.5), 0, 0, 0);
+        InitialCardOrderInsertionLine.IsVisible = true;
+    }
+
+    private int GetInitialCardOrderInsertionIndex(double pointerX, out double lineX)
+    {
+        var cards = InitialCardOrderItems.GetVisualDescendants()
+            .OfType<Border>()
+            .Where(card => card.Classes.Contains("initial-card-order-card"))
+            .Select(card =>
+            {
+                var origin = card.TransformToVisual(InitialCardOrderDragSurface)?.Transform(new Point(0, 0)) ?? default;
+                return new
+                {
+                    Left = origin.X,
+                    Width = card.Bounds.Width
+                };
+            })
+            .OrderBy(item => item.Left)
+            .ToArray();
+        if (cards.Length == 0)
+        {
+            lineX = 0;
+            return 0;
+        }
+
+        for (var index = 0; index < cards.Length; index++)
+        {
+            if (pointerX < cards[index].Left + cards[index].Width / 2)
+            {
+                lineX = cards[index].Left;
+                return index;
+            }
+        }
+
+        var last = cards[^1];
+        lineX = last.Left + last.Width;
+        return cards.Length;
+    }
+
     private void OnTimelineScrollBarPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
         if (!_isSynchronizingTimelineScrollBar && args.Property == RangeBase.ValueProperty)
@@ -311,6 +461,53 @@ public partial class MissionPageView : UserControl
         }
     }
 
+    private void OnSelectedTimelineExOptionChanged(object? sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: ExOptionChoiceViewModel option } &&
+            GetMission() is { } mission)
+        {
+            mission.SelectedTimelineExOption = option;
+            mission.ApplySelectedTimelineObjectEditsFromEditor();
+        }
+    }
+
+    private void OnSelectedTimelineTargetChanged(object? sender, SelectionChangedEventArgs args)
+    {
+        if (sender is ComboBox { SelectedItem: TargetOptionViewModel option } &&
+            GetMission() is { } mission)
+        {
+            mission.SelectedTimelineTargetOption = option;
+            mission.ApplySelectedTimelineObjectEditsFromEditor();
+        }
+    }
+
+    private void OnSelectedTimelineEditorCheckPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
+    {
+        if (args.Property == ToggleButton.IsCheckedProperty)
+        {
+            GetMission()?.ApplySelectedTimelineObjectEditsFromEditor();
+        }
+    }
+
+    private void OnSelectedTimelineEditorLostFocus(object? sender, RoutedEventArgs args)
+    {
+        if (GetMission() is not { } mission)
+        {
+            return;
+        }
+
+        if (sender is TextBox { Tag: "selected-value" } valueBox)
+        {
+            mission.SelectedTimelineValueText = valueBox.Text ?? string.Empty;
+        }
+        else if (sender is TextBox { Tag: "selected-note" } noteBox)
+        {
+            mission.SelectedTimelineNote = noteBox.Text ?? string.Empty;
+        }
+
+        mission.ApplySelectedTimelineObjectEditsFromEditor();
+    }
+
     private void OnAddNsClick(object? sender, RoutedEventArgs args)
     {
         if (DataContext is MainWindowViewModel viewModel)
@@ -319,9 +516,38 @@ public partial class MissionPageView : UserControl
         }
     }
 
-    private void OnUndoSkillEditClick(object? sender, RoutedEventArgs args) => GetMission()?.UndoSkillEdit();
+    public void UndoSkillEditWithEditorRefresh() => ExecuteHistoryEditWithEditorRefresh(undo: true);
 
-    private void OnRedoSkillEditClick(object? sender, RoutedEventArgs args) => GetMission()?.RedoSkillEdit();
+    public void RedoSkillEditWithEditorRefresh() => ExecuteHistoryEditWithEditorRefresh(undo: false);
+
+    private void ExecuteHistoryEditWithEditorRefresh(bool undo)
+    {
+        if (GetMission() is not { } mission)
+        {
+            return;
+        }
+
+        var reopenEditor = TimelineEditorOverlay.IsVisible && mission.HasSelectedTimelineObject;
+        var anchor = MissionTimeline.EditorAnchor;
+        TimelineEditorOverlay.IsVisible = false;
+        if (undo)
+        {
+            mission.UndoSkillEdit(preserveSelection: reopenEditor);
+        }
+        else
+        {
+            mission.RedoSkillEdit(preserveSelection: reopenEditor);
+        }
+
+        if (reopenEditor && mission.HasSelectedTimelineObject)
+        {
+            ShowTimelineEditor(anchor);
+        }
+    }
+
+    private void OnUndoSkillEditClick(object? sender, RoutedEventArgs args) => UndoSkillEditWithEditorRefresh();
+
+    private void OnRedoSkillEditClick(object? sender, RoutedEventArgs args) => RedoSkillEditWithEditorRefresh();
 
     private void OnDeleteTimelineEditorClick(object? sender, RoutedEventArgs args)
     {
@@ -372,6 +598,11 @@ public partial class MissionPageView : UserControl
         }
 
         if (source.FindAncestorOfType<TimelineCanvas>(includeSelf: true) is not null)
+        {
+            return;
+        }
+
+        if (TopLevel.GetTopLevel(source) is PopupRoot)
         {
             return;
         }
@@ -1115,6 +1346,26 @@ public partial class MissionPageView : UserControl
         {
             SetNormalizedText(textBox, TimeDisplayFormatter.Format(value));
         }
+    }
+
+    private void OnSelectedTimelineClockLostFocus(object? sender, RoutedEventArgs args)
+    {
+        OnSelectedClockLostFocus(sender, args);
+        if (GetMission() is not { } mission)
+        {
+            return;
+        }
+
+        if (sender is TextBox { Tag: "selected-time" } timeBox)
+        {
+            mission.SelectedTimelineTimeText = timeBox.Text ?? string.Empty;
+        }
+        else if (sender is TextBox { Tag: "selected-end" } endBox)
+        {
+            mission.SelectedTimelineEndTimeText = endBox.Text ?? string.Empty;
+        }
+
+        mission.ApplySelectedTimelineObjectEditsFromEditor();
     }
 
     private void OnTimelineNumericTextChanged(object? sender, TextChangedEventArgs args)

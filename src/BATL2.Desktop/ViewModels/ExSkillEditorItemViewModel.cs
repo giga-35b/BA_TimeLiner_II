@@ -13,6 +13,9 @@ public sealed class ExSkillEditorItemViewModel : ViewModelBase
     private int _cost;
     private double _preCastSeconds;
     private double _durationSeconds;
+    private double _projectileSeconds;
+    private double _recoverySeconds;
+    private bool _isAdvanced;
     private string _defaultTarget;
     private string _commonName;
     private int _index;
@@ -29,6 +32,8 @@ public sealed class ExSkillEditorItemViewModel : ViewModelBase
         int cost,
         double preCastSeconds,
         double durationSeconds,
+        double projectileSeconds,
+        double recoverySeconds,
         string defaultTarget,
         string commonName,
         IReadOnlyList<StudentSkillEffect>? effects = null)
@@ -40,6 +45,9 @@ public sealed class ExSkillEditorItemViewModel : ViewModelBase
         _cost = cost;
         _preCastSeconds = preCastSeconds;
         _durationSeconds = durationSeconds;
+        _projectileSeconds = NormalizeFrame(projectileSeconds, 9.967);
+        _recoverySeconds = NormalizeFrame(recoverySeconds, 9.967);
+        _isAdvanced = _projectileSeconds > 0 || _recoverySeconds > 0;
         _defaultTarget = NormalizeDefaultTarget(defaultTarget);
         _commonName = commonName;
         LoadEffects(effects);
@@ -133,6 +141,40 @@ public sealed class ExSkillEditorItemViewModel : ViewModelBase
     }
 
     public string DurationDisplay => TimeDisplayFormatter.Format(DurationSeconds);
+
+    public double ProjectileSeconds
+    {
+        get => _projectileSeconds;
+        set
+        {
+            if (SetProperty(ref _projectileSeconds, NormalizeFrame(value, 9.967)))
+            {
+                OnPropertyChanged(nameof(ProjectileDisplay));
+            }
+        }
+    }
+
+    public string ProjectileDisplay => TimeDisplayFormatter.FormatSeconds(ProjectileSeconds);
+
+    public double RecoverySeconds
+    {
+        get => _recoverySeconds;
+        set
+        {
+            if (SetProperty(ref _recoverySeconds, NormalizeFrame(value, 9.967)))
+            {
+                OnPropertyChanged(nameof(RecoveryDisplay));
+            }
+        }
+    }
+
+    public string RecoveryDisplay => TimeDisplayFormatter.FormatSeconds(RecoverySeconds);
+
+    public bool IsAdvanced
+    {
+        get => _isAdvanced;
+        set => SetProperty(ref _isAdvanced, value);
+    }
 
     public string DefaultTarget
     {

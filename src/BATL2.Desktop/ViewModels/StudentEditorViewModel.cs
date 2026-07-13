@@ -806,6 +806,8 @@ public sealed class StudentEditorViewModel : ViewModelBase
                     Math.Clamp(option.Cost, 0, 10),
                     Math.Max(0, option.PreCastSeconds),
                     Math.Max(0, option.DurationSeconds),
+                    Math.Max(0, option.ProjectileSeconds),
+                    Math.Max(0, option.RecoverySeconds),
                     StudentMetadataLabels.ToLabel(option.DefaultTarget),
                     string.IsNullOrWhiteSpace(option.Label) ? $"EX {ToRoman(_cachedExSkills.Count + 1)}" : option.Label,
                     option.Effects));
@@ -816,6 +818,7 @@ public sealed class StudentEditorViewModel : ViewModelBase
             CacheExSkill(new ExSkillEditorItemViewModel(
                 "ex1", 0, 1, ToLegacySkillType(student.ExType), student.ExCost,
                 student.ExPreCast.TotalSeconds, student.ExDuration.TotalSeconds,
+                0, 0,
                 StudentMetadataLabels.ToLabel(student.ExDefaultTarget), "EX"));
         }
 
@@ -842,6 +845,7 @@ public sealed class StudentEditorViewModel : ViewModelBase
             CacheExSkill(new ExSkillEditorItemViewModel(
                 $"ex{_cachedExSkills.Count + 1}", _cachedExSkills.Count, count,
                 source.Type, source.Cost, source.PreCastSeconds, source.DurationSeconds,
+                source.ProjectileSeconds, source.RecoverySeconds,
                 source.DefaultTarget,
                 $"EX {ToRoman(_cachedExSkills.Count + 1)}",
                 source.Effects.Select(effect => effect.ToDomain()).ToArray()));
@@ -858,6 +862,7 @@ public sealed class StudentEditorViewModel : ViewModelBase
 
     private ExSkillEditorItemViewModel CreateDefaultExSkill(int index, int totalCount) =>
         new($"ex{index + 1}", index, totalCount, ExType, ExCost, ExPreCast, ExDuration,
+            0, 0,
             ExDefaultTarget,
             totalCount == 1 ? "EX" : $"EX {ToRoman(index + 1)}");
 
@@ -915,7 +920,10 @@ public sealed class StudentEditorViewModel : ViewModelBase
 
     private IReadOnlyList<StudentExOption>? BuildExSkillOptions()
     {
-        if (ExSkills.Count <= 1 && ExSkills.All(item => item.EffectCount <= 1))
+        if (ExSkills.Count <= 1 &&
+            ExSkills.All(item => item.EffectCount <= 1 &&
+                                 item.ProjectileSeconds <= 0 &&
+                                 item.RecoverySeconds <= 0))
         {
             return null;
         }
@@ -928,6 +936,8 @@ public sealed class StudentEditorViewModel : ViewModelBase
             EffectKind = ParseSkillType(item.Type),
             PreCastSeconds = item.PreCastSeconds,
             DurationSeconds = item.DurationSeconds,
+            ProjectileSeconds = item.ProjectileSeconds,
+            RecoverySeconds = item.RecoverySeconds,
             DefaultTarget = StudentMetadataLabels.ParseDefaultTarget(item.DefaultTarget),
             Effects = item.EffectCount > 1
                 ? item.Effects.Select(effect => effect.ToDomain()).ToList()

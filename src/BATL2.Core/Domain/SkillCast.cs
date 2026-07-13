@@ -10,7 +10,8 @@ public sealed record SkillCast(
     string Note = "",
     string Id = "",
     string ExOptionId = "",
-    IReadOnlyList<UnitRef>? EffectTargets = null)
+    IReadOnlyList<UnitRef>? EffectTargets = null,
+    bool? IsCopiedCard = null)
 {
     public int ResolveCost(StudentSnapshot student) =>
         Kind == SkillKind.Ex ? CostOverride ?? student.ExCost : 0;

@@ -1,0 +1,459 @@
+{
+  "app_version": "0.5.30",
+  "file_type": "batl2_mission",
+  "schema_version": 2,
+  "mission": {
+    "title": "rio_test",
+    "max_cost": 10,
+    "note": "测试莉音复制机制",
+    "stage_profile_snapshot": {
+      "app_version": "0.5.30",
+      "schema_version": 1,
+      "file_name": "new_enemy_profile",
+      "main_enemy_name": "新敌人",
+      "main_enemy_image_path": "",
+      "common_name": "",
+      "armor_type": "轻装甲",
+      "battle_time_seconds": 240,
+      "initial_cost_delay_seconds": 2,
+      "is_unrestricted_battle": false,
+      "other_units": [],
+      "note": "",
+      "mechanics_json": "{\"schema_version\":1,\"rules\":[]}",
+      "special_mechanic": "none"
+    },
+    "students": [
+      {
+        "Id": "hanako_swimsuit_example",
+        "FileName": "hanako_swimsuit_example",
+        "DisplayName": "花子（泳装）",
+        "ImagePath": "texture_files\\student_icons\\Hanako_Swimsuit_Icon.png",
+        "ColorR": 154,
+        "ColorG": 70,
+        "ColorB": 168,
+        "ExCost": 2,
+        "ExType": "Damage",
+        "ExPreCast": {
+          "Value": 45,
+          "TotalSeconds": 1.5
+        },
+        "ExDuration": {
+          "Value": 20,
+          "TotalSeconds": 0.6666666666666666
+        },
+        "NormalType": "Buff",
+        "NormalCooldown": {
+          "Value": 900,
+          "TotalSeconds": 30
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 600,
+          "TotalSeconds": 20
+        },
+        "Note": "ex脱手后45帧（1.5s）命中，跳伤害持续20帧（0.67s）\n从ex脱手到下次可释放ex间隔116帧（3.87s，相当于后摇持续50帧左右）",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"hanako_swimsuit\"\r\n      }\r\n    }\r\n  ]\r\n}",
+        "SpecialMechanicId": "hanako_swimsuit_card_order",
+        "Position": "Striker",
+        "Role": "MainC",
+        "ExDefaultTarget": "MainEnemy",
+        "NormalDefaultTarget": "Self",
+        "ExSkillOptions": [
+          {
+            "option_id": "ex1",
+            "label": "EX",
+            "cost": 2,
+            "effect_kind": "Damage",
+            "pre_cast_seconds": 1.5,
+            "duration_seconds": 0.6666666666666666,
+            "recovery_seconds": 2.3666666666666667,
+            "default_target": "MainEnemy",
+            "effects": []
+          }
+        ],
+        "CommonName": "水花"
+      },
+      {
+        "Id": "alice_armed_example",
+        "FileName": "alice_armed_example",
+        "DisplayName": "爱丽丝（武装）",
+        "ImagePath": "texture_files\\student_icons\\Aris_Armed_Icon.png",
+        "ColorR": 34,
+        "ColorG": 111,
+        "ColorB": 157,
+        "ExCost": 4,
+        "ExType": "Damage",
+        "ExPreCast": {
+          "Value": 109,
+          "TotalSeconds": 3.6333333333333333
+        },
+        "ExDuration": {
+          "Value": 77,
+          "TotalSeconds": 2.566666666666667
+        },
+        "NormalType": "Damage",
+        "NormalCooldown": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "Note": "EX I为攻击，EX II为蓄力。\r\n使用EX I攻击时，前几次步枪开火威力较低，仍当作前摇；后面的激光和导弹开火占伤害的绝大部分。\r\nEX I的前摇为技能卡脱手到激光导弹命中的时间，持续时间为激光导弹造成伤害的窗口长度。\r\n暂未配置NS。",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"alice_armed\"\r\n      }\r\n    }\r\n  ]\r\n}",
+        "SpecialMechanicId": "alice_armed_card_order",
+        "Position": "Striker",
+        "Role": "MainC",
+        "ExDefaultTarget": "MainEnemy",
+        "NormalDefaultTarget": "MainEnemy",
+        "ExSkillOptions": [
+          {
+            "option_id": "ex1",
+            "label": "攻击",
+            "cost": 4,
+            "effect_kind": "Damage",
+            "pre_cast_seconds": 3.6333333333333333,
+            "duration_seconds": 2.566666666666667,
+            "default_target": "MainEnemy",
+            "effects": []
+          },
+          {
+            "option_id": "ex2",
+            "label": "充能",
+            "cost": 4,
+            "effect_kind": "Default",
+            "pre_cast_seconds": 0,
+            "duration_seconds": 0,
+            "default_target": "Self",
+            "effects": []
+          }
+        ],
+        "CommonName": "机爱"
+      },
+      {
+        "Id": "kurumi_example",
+        "FileName": "kurumi_example",
+        "DisplayName": "胡桃",
+        "ImagePath": "G:\\S\\programming\\codes\\20260616_BA_TimeLiner_v2\\texture_files\\student_icons\\Kurumi_Icon.png",
+        "ColorR": 146,
+        "ColorG": 1,
+        "ColorB": 9,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 19,
+          "TotalSeconds": 0.6333333333333333
+        },
+        "ExDuration": {
+          "Value": 300,
+          "TotalSeconds": 10
+        },
+        "NormalType": "Buff",
+        "NormalCooldown": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 960,
+          "TotalSeconds": 32
+        },
+        "Note": "",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"global_cost\",\r\n      \"parameters\": {\r\n        \"effect\": \"recovery_rate\",\r\n        \"activation\": \"always\",\r\n        \"target\": \"self\",\r\n        \"operation\": \"flat\",\r\n        \"value\": 183,\r\n        \"stacking\": \"sum\",\r\n        \"stack_group\": \"\"\r\n      }\r\n    },\r\n    {\r\n      \"type\": \"global_cost\",\r\n      \"parameters\": {\r\n        \"effect\": \"recovery_rate\",\r\n        \"activation\": \"ex_buff\",\r\n        \"target\": \"self\",\r\n        \"operation\": \"flat\",\r\n        \"value\": 854,\r\n        \"stacking\": \"sum\",\r\n        \"stack_group\": \"\"\r\n      }\r\n    }\r\n  ]\r\n}",
+        "SpecialMechanicId": "kurumi",
+        "Position": "Striker",
+        "Role": "Other",
+        "ExDefaultTarget": "Self",
+        "NormalDefaultTarget": "Self",
+        "CommonName": ""
+      },
+      {
+        "Id": "shiroko_terror_example",
+        "FileName": "shiroko_terror_example",
+        "DisplayName": "满配黑子",
+        "ImagePath": "G:\\S\\programming\\codes\\20260616_BA_TimeLiner_v2\\texture_files\\student_icons\\Shiroko_Terror_Icon.png",
+        "ColorR": 34,
+        "ColorG": 111,
+        "ColorB": 157,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "ExDuration": {
+          "Value": 1200,
+          "TotalSeconds": 40
+        },
+        "NormalType": "Damage",
+        "NormalCooldown": {
+          "Value": 1200,
+          "TotalSeconds": 40
+        },
+        "NormalPreCast": {
+          "Value": 165,
+          "TotalSeconds": 5.5
+        },
+        "NormalDuration": {
+          "Value": 40,
+          "TotalSeconds": 1.3333333333333333
+        },
+        "Note": "ex瞬发，ns在ex脱手后的约165帧（5.5s）后命中，跳伤害持续时间40帧（1.33s）\n使用方法：\n- 目标设为自身，拖动设定EX至某时间格内\n- 再将目标设为敌人，拖动设定NS至该EX同时间格内",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
+        "SpecialMechanicId": "none",
+        "Position": "Striker",
+        "Role": "MainC",
+        "ExDefaultTarget": "Self",
+        "NormalDefaultTarget": "Self",
+        "CommonName": ""
+      },
+      {
+        "Id": "rio_example",
+        "FileName": "rio_example",
+        "DisplayName": "莉音",
+        "ImagePath": "texture_files\\student_icons\\Rio_Icon.png",
+        "ColorR": 34,
+        "ColorG": 111,
+        "ColorB": 157,
+        "ExCost": 2,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 115,
+          "TotalSeconds": 3.8333333333333335
+        },
+        "ExDuration": {
+          "Value": 714,
+          "TotalSeconds": 23.8
+        },
+        "NormalType": "Buff",
+        "NormalCooldown": {
+          "Value": 900,
+          "TotalSeconds": 30
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 678,
+          "TotalSeconds": 22.6
+        },
+        "Note": "按s2计算，已考虑19%buff持续力加成",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"rio\"\r\n      }\r\n    }\r\n  ]\r\n}",
+        "SpecialMechanicId": "rio_card_order",
+        "Position": "Special",
+        "Role": "Support",
+        "ExDefaultTarget": "MainC",
+        "NormalDefaultTarget": "MainEnemy",
+        "CommonName": ""
+      },
+      {
+        "Id": "kisaki_example",
+        "FileName": "kisaki_example",
+        "DisplayName": "妃咲",
+        "ImagePath": "texture_files\\student_icons\\Kisaki_Icon.png",
+        "ColorR": 154,
+        "ColorG": 70,
+        "ColorB": 168,
+        "ExCost": 3,
+        "ExType": "Buff",
+        "ExPreCast": {
+          "Value": 50,
+          "TotalSeconds": 1.6666666666666667
+        },
+        "ExDuration": {
+          "Value": 536,
+          "TotalSeconds": 17.866666666666667
+        },
+        "NormalType": "Default",
+        "NormalCooldown": {
+          "Value": 1050,
+          "TotalSeconds": 35
+        },
+        "NormalPreCast": {
+          "Value": 0,
+          "TotalSeconds": 0
+        },
+        "NormalDuration": {
+          "Value": 510,
+          "TotalSeconds": 17
+        },
+        "Note": "",
+        "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"global_cost\",\r\n      \"parameters\": {\r\n        \"effect\": \"recovery_rate\",\r\n        \"activation\": \"always\",\r\n        \"target\": \"all_students\",\r\n        \"operation\": \"ratio\",\r\n        \"value\": 0.202,\r\n        \"stacking\": \"max\",\r\n        \"stack_group\": \"global_recovery_halo\"\r\n      }\r\n    }\r\n  ]\r\n}",
+        "SpecialMechanicId": "backline_recovery_halo",
+        "Position": "Special",
+        "Role": "Support",
+        "ExDefaultTarget": "MainC",
+        "NormalDefaultTarget": "Self",
+        "CommonName": ""
+      }
+    ],
+    "initial_card_order_student_ids": [
+      "alice_armed_example",
+      "rio_example",
+      "hanako_swimsuit_example",
+      "kurumi_example",
+      "shiroko_terror_example",
+      "kisaki_example"
+    ],
+    "compact_student_ids": [],
+    "skill_casts": [
+      {
+        "StudentId": "alice_armed_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 18,
+        "Target": {
+          "Kind": "Student",
+          "Id": "alice_armed_example"
+        },
+        "CostOverride": 4,
+        "EffectKind": "Default",
+        "Note": "",
+        "Id": "6fb7b7f318eb4e17a2aeb36076eff7af",
+        "ExOptionId": "ex2"
+      },
+      {
+        "StudentId": "alice_armed_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 29,
+        "Target": {
+          "Kind": "Student",
+          "Id": "alice_armed_example"
+        },
+        "CostOverride": 4,
+        "EffectKind": "Default",
+        "Note": "",
+        "Id": "42c9d606e33f45229cbd0056bc0245b0",
+        "ExOptionId": "ex2",
+        "IsCopiedCard": false
+      },
+      {
+        "StudentId": "alice_armed_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 39,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 4,
+        "EffectKind": "Damage",
+        "Note": "",
+        "Id": "b299b5280c61433bb15dd52aa4aa009c",
+        "ExOptionId": "ex1"
+      },
+      {
+        "StudentId": "hanako_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 52,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 2,
+        "EffectKind": "Damage",
+        "Note": "",
+        "Id": "7dff1394ad4f4265bb0bd336c376d7af",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "hanako_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 65,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 2,
+        "EffectKind": "Damage",
+        "Note": "",
+        "Id": "7ee887d95cb740749cc4f74a72b24a6e",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "kurumi_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 51,
+        "Target": {
+          "Kind": "Student",
+          "Id": "kurumi_example"
+        },
+        "CostOverride": 3,
+        "EffectKind": "Buff",
+        "Note": "",
+        "Id": "ef83ef10dc814ddeb52718d228caf086",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "rio_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 46,
+        "Target": {
+          "Kind": "Student",
+          "Id": "hanako_swimsuit_example"
+        },
+        "CostOverride": 2,
+        "EffectKind": "Buff",
+        "Note": "",
+        "Id": "848f6267b2eb4e8dbb3af96131e133df",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "hanako_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 79,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 2,
+        "EffectKind": "Damage",
+        "Note": "",
+        "Id": "b4062514aa2f40ec85edb6e75f6a63a1",
+        "ExOptionId": ""
+      },
+      {
+        "StudentId": "hanako_swimsuit_example",
+        "Kind": "Ex",
+        "CastTimeSeconds": 90,
+        "Target": {
+          "Kind": "MainEnemy",
+          "Id": "main-enemy"
+        },
+        "CostOverride": 2,
+        "EffectKind": "Damage",
+        "Note": "",
+        "Id": "2d15024be1db4692b8c03913834e0449",
+        "ExOptionId": ""
+      }
+    ],
+    "events": [],
+    "cost_checkpoints": [
+      {
+        "TimeSeconds": 0,
+        "RecoveryPerSecond": 0,
+        "Id": "cd38ad76bcd94771a2ff1ff5cf254579",
+        "Source": "初始回费延迟"
+      },
+      {
+        "TimeSeconds": 2,
+        "RecoveryPerSecond": 0.42,
+        "Id": "960b5291e16e4563bf12855df2894f47",
+        "Source": "6个学生基础回费"
+      }
+    ],
+    "direct_cost_changes": [],
+    "stage_mechanic_changes": [],
+    "suppressed_automatic_stage_mechanic_ids": []
+  }
+}

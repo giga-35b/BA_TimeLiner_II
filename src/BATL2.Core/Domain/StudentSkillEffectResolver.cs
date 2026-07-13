@@ -17,14 +17,18 @@ public static class StudentSkillEffectResolver
             var option = ResolveExOption(student, cast.ExOptionId);
             if (option is { Effects.Count: > 0 })
             {
-                return option.Effects.Take(5).Select(Resolve).ToArray();
+                return option.Effects.Take(5)
+                    .Select(effect => Resolve(effect, option.ProjectileSeconds))
+                    .ToArray();
             }
 
             return
             [
                 new ResolvedStudentSkillEffect(
                     cast.EffectKind ?? option?.EffectKind ?? student.ExType,
-                    TimeTick.FromSeconds(Math.Max(0, option?.PreCastSeconds ?? student.ExPreCast.TotalSeconds)),
+                    TimeTick.FromSeconds(Math.Max(0,
+                        (option?.PreCastSeconds ?? student.ExPreCast.TotalSeconds) +
+                        (option?.ProjectileSeconds ?? 0))),
                     TimeTick.FromSeconds(Math.Max(0, option?.DurationSeconds ?? student.ExDuration.TotalSeconds)),
                     option?.DefaultTarget ?? student.ExDefaultTarget)
             ];
@@ -33,7 +37,7 @@ public static class StudentSkillEffectResolver
         var normalEffects = GetNormalEffects(student);
         if (normalEffects.Count > 0)
         {
-            return normalEffects.Take(5).Select(Resolve).ToArray();
+            return normalEffects.Take(5).Select(effect => Resolve(effect)).ToArray();
         }
 
         return
@@ -79,9 +83,9 @@ public static class StudentSkillEffectResolver
         return exact ?? (options.Count == 1 ? options[0] : null);
     }
 
-    private static ResolvedStudentSkillEffect Resolve(StudentSkillEffect effect) => new(
+    private static ResolvedStudentSkillEffect Resolve(StudentSkillEffect effect, double projectileSeconds = 0) => new(
         effect.EffectKind,
-        TimeTick.FromSeconds(Math.Max(0, effect.PreCastSeconds)),
+        TimeTick.FromSeconds(Math.Max(0, effect.PreCastSeconds + projectileSeconds)),
         TimeTick.FromSeconds(Math.Max(0, effect.DurationSeconds)),
         effect.DefaultTarget);
 }

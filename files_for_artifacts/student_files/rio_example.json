@@ -1,0 +1,45 @@
+{
+  "app_version": "0.5.25",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "rio_example",
+    "FileName": "rio_example",
+    "DisplayName": "莉音",
+    "ImagePath": "texture_files\\student_icons\\Rio_Icon.png",
+    "ColorR": 34,
+    "ColorG": 111,
+    "ColorB": 157,
+    "ExCost": 2,
+    "ExType": "Buff",
+    "ExPreCast": {
+      "Value": 115,
+      "TotalSeconds": 3.8333333333333335
+    },
+    "ExDuration": {
+      "Value": 714,
+      "TotalSeconds": 23.8
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 900,
+      "TotalSeconds": 30
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 678,
+      "TotalSeconds": 22.6
+    },
+    "Note": "按s2计算，已考虑19%buff持续力加成",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"rio\"\r\n      }\r\n    }\r\n  ]\r\n}",
+    "SpecialMechanicId": "rio_card_order",
+    "Position": "Special",
+    "Role": "Support",
+    "ExDefaultTarget": "MainC",
+    "NormalDefaultTarget": "MainEnemy",
+    "CommonName": ""
+  }
+}

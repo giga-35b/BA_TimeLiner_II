@@ -109,7 +109,10 @@ public sealed partial class TextAxisLlmJsonParser
                             target,
                             GetString(operation, "note"),
                             Math.Clamp(confidence, 0, 1),
-                            needsReview));
+                            needsReview,
+                            GetNullableBool(operation, "is_copied_card") ??
+                            GetNullableBool(operation, "copied_card") ??
+                            GetNullableBool(operation, "cp")));
                     }
                 }
             }
@@ -234,7 +237,8 @@ public sealed partial class TextAxisLlmJsonParser
                     target,
                     GetString(operation, "n"),
                     1,
-                    needsReview));
+                    needsReview,
+                    GetNullableBool(operation, "cp")));
             }
         }
     }
@@ -457,11 +461,14 @@ public sealed partial class TextAxisLlmJsonParser
             : fallback;
 
     private static bool GetBool(JsonElement element, string propertyName, bool fallback) =>
+        GetNullableBool(element, propertyName) ?? fallback;
+
+    private static bool? GetNullableBool(JsonElement element, string propertyName) =>
         element.ValueKind == JsonValueKind.Object &&
         element.TryGetProperty(propertyName, out var property) &&
         property.ValueKind is JsonValueKind.True or JsonValueKind.False
             ? property.GetBoolean()
-            : fallback;
+            : null;
 
     private static double GetDouble(JsonElement element, string propertyName, double fallback) =>
         GetNullableDouble(element, propertyName) ?? fallback;

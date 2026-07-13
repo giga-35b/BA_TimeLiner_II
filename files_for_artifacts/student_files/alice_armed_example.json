@@ -1,5 +1,5 @@
 {
-  "app_version": "0.5.4",
+  "app_version": "0.5.22",
   "file_type": "batl2_student",
   "schema_version": 1,
   "student": {
@@ -33,9 +33,9 @@
       "Value": 0,
       "TotalSeconds": 0
     },
-    "Note": "EX I为攻击，EX II为蓄力。\r\n使用EX I攻击时，前几次步枪开火威力较低，仍当作前摇；后面的激光和导弹开火占伤害的绝大部分。\r\nEX I的前摇为技能卡脱手到激光导弹命中的时间，持续时间为激光导弹造成伤害的窗口长度。\r\n暂未配置EX II的牌序逻辑和NS。",
-    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": []\r\n}",
-    "SpecialMechanicId": "none",
+    "Note": "EX I为攻击，EX II为蓄力。\r\n使用EX I攻击时，前几次步枪开火威力较低，仍当作前摇；后面的激光和导弹开火占伤害的绝大部分。\r\nEX I的前摇为技能卡脱手到激光导弹命中的时间，持续时间为激光导弹造成伤害的窗口长度。\r\n暂未配置NS。",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"alice_armed\"\r\n      }\r\n    }\r\n  ]\r\n}",
+    "SpecialMechanicId": "alice_armed_card_order",
     "Position": "Striker",
     "Role": "MainC",
     "ExDefaultTarget": "MainEnemy",

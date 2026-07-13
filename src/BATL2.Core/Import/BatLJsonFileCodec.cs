@@ -185,6 +185,9 @@ public sealed class BatLJsonFileCodec
         [JsonPropertyName("students")]
         public List<StudentSnapshot> Students { get; init; } = [];
 
+        [JsonPropertyName("initial_card_order_student_ids")]
+        public List<string> InitialCardOrderStudentIds { get; init; } = [];
+
         [JsonPropertyName("compact_student_ids")]
         public List<string> CompactStudentIds { get; init; } = [];
 
@@ -216,6 +219,7 @@ public sealed class BatLJsonFileCodec
             Note = mission.Note,
             StageProfileSnapshot = CreateStageProfileSnapshot(mission),
             Students = mission.Students.ToList(),
+            InitialCardOrderStudentIds = mission.InitialCardOrderStudentIds.ToList(),
             CompactStudentIds = mission.CompactStudentIds.ToList(),
             SkillCasts = mission.SkillCasts.Select(SkillCastJsonDto.FromDomain).ToList(),
             Events = mission.Events.Select(MissionEventJsonDto.FromDomain).ToList(),
@@ -249,6 +253,7 @@ public sealed class BatLJsonFileCodec
                 StageProfileSnapshot = StageProfileSnapshot
             };
             mission.Students.AddRange(Students);
+            mission.InitialCardOrderStudentIds.AddRange(InitialCardOrderStudentIds.Where(item => !string.IsNullOrWhiteSpace(item)));
             foreach (var studentId in CompactStudentIds.Where(item => !string.IsNullOrWhiteSpace(item)))
             {
                 mission.CompactStudentIds.Add(studentId);
@@ -341,7 +346,8 @@ public sealed class BatLJsonFileCodec
         string Note,
         string Id,
         string ExOptionId,
-        IReadOnlyList<UnitRef>? EffectTargets)
+        IReadOnlyList<UnitRef>? EffectTargets,
+        bool? IsCopiedCard = null)
     {
         public static SkillCastJsonDto FromDomain(SkillCast cast) => new(
             cast.StudentId,
@@ -353,7 +359,8 @@ public sealed class BatLJsonFileCodec
             cast.Note,
             cast.Id,
             cast.ExOptionId,
-            cast.EffectTargets);
+            cast.EffectTargets,
+            cast.IsCopiedCard);
 
         public SkillCast ToDomain() => new(
             StudentId,
@@ -365,7 +372,8 @@ public sealed class BatLJsonFileCodec
             Note,
             Id,
             ExOptionId,
-            EffectTargets);
+            EffectTargets,
+            IsCopiedCard);
     }
 
     private sealed record MissionEventJsonDto(double StartSeconds, double EndSeconds, string Note, string Id)
@@ -432,7 +440,8 @@ public sealed class BatLJsonFileCodec
         string Id,
         string Note,
         string SourceSkillId = "",
-        bool IsTimeOverridden = false)
+        bool IsTimeOverridden = false,
+        UnitRef? Target = null)
     {
         public static StageMechanicChangeJsonDto FromDomain(StageMechanicChangePoint item) => new(
             item.MechanismId,
@@ -442,7 +451,8 @@ public sealed class BatLJsonFileCodec
             item.Id,
             item.Note,
             item.SourceSkillId,
-            item.IsTimeOverridden);
+            item.IsTimeOverridden,
+            item.Target);
 
         public StageMechanicChangePoint ToDomain() => new(
             MechanismId,
@@ -452,6 +462,9 @@ public sealed class BatLJsonFileCodec
             Id,
             Note,
             SourceSkillId,
-            IsTimeOverridden);
+            IsTimeOverridden)
+        {
+            Target = Target
+        };
     }
 }

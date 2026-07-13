@@ -66,7 +66,7 @@ public static class StudentCostMechanicInterpreter
             return recognition.Error;
         }
         var descriptions = recognition.Effects.Select(Describe)
-            .Concat(routed.ExCardOrderCharacters.Select(character => $"特殊机制：EX牌序 / {character}（预留，暂未启用）"))
+            .Concat(routed.ExCardOrderCharacters.Select(character => $"特殊机制：EX牌序 / {character}（用于牌序模拟）"))
             .Concat(routed.ExCostRules.Select(DescribeExCostRule));
         return string.Join("\n", descriptions);
     }

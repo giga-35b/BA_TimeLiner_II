@@ -154,6 +154,7 @@ public partial class MainWindowViewModel : ViewModelBase
         if (!string.IsNullOrWhiteSpace(message))
         {
             NotificationMessage = message;
+            DiagnosticLog.WriteUserAction("Notification", message.Replace(Environment.NewLine, " "));
         }
     }
 

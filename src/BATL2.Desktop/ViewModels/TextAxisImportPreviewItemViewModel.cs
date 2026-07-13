@@ -391,7 +391,8 @@ public sealed class TextAxisImportPreviewItemViewModel : ViewModelBase
             original?.Target ?? TextAxisTarget.Default,
             NoteInputText,
             1,
-            false);
+            false,
+            original?.IsCopiedCard);
     }
 
     public TextAxisParsedEvent CreateEditedEvent()

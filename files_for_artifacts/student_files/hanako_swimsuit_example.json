@@ -1,0 +1,58 @@
+{
+  "app_version": "0.5.24",
+  "file_type": "batl2_student",
+  "schema_version": 1,
+  "student": {
+    "Id": "hanako_swimsuit_example",
+    "FileName": "hanako_swimsuit_example",
+    "DisplayName": "花子（泳装）",
+    "ImagePath": "texture_files\\student_icons\\Hanako_Swimsuit_Icon.png",
+    "ColorR": 154,
+    "ColorG": 70,
+    "ColorB": 168,
+    "ExCost": 2,
+    "ExType": "Damage",
+    "ExPreCast": {
+      "Value": 45,
+      "TotalSeconds": 1.5
+    },
+    "ExDuration": {
+      "Value": 20,
+      "TotalSeconds": 0.6666666666666666
+    },
+    "NormalType": "Buff",
+    "NormalCooldown": {
+      "Value": 900,
+      "TotalSeconds": 30
+    },
+    "NormalPreCast": {
+      "Value": 0,
+      "TotalSeconds": 0
+    },
+    "NormalDuration": {
+      "Value": 600,
+      "TotalSeconds": 20
+    },
+    "Note": "ex脱手后45帧（1.5s）命中，跳伤害持续20帧（0.67s）\n从ex脱手到下次可释放ex间隔116帧（3.87s，相当于后摇持续50帧左右）",
+    "MechanicsJson": "{\r\n  \"schema_version\": 1,\r\n  \"rules\": [\r\n    {\r\n      \"type\": \"ex_card_order\",\r\n      \"parameters\": {\r\n        \"character\": \"hanako_swimsuit\"\r\n      }\r\n    }\r\n  ]\r\n}",
+    "SpecialMechanicId": "hanako_swimsuit_card_order",
+    "Position": "Striker",
+    "Role": "MainC",
+    "ExDefaultTarget": "MainEnemy",
+    "NormalDefaultTarget": "Self",
+    "ExSkillOptions": [
+      {
+        "option_id": "ex1",
+        "label": "EX",
+        "cost": 2,
+        "effect_kind": "Damage",
+        "pre_cast_seconds": 1.5,
+        "duration_seconds": 0.6666666666666666,
+        "recovery_seconds": 2.3666666666666667,
+        "default_target": "MainEnemy",
+        "effects": []
+      }
+    ],
+    "CommonName": "水花"
+  }
+}

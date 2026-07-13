@@ -79,7 +79,8 @@ public sealed record TextAxisParsedAction(
     TextAxisTarget Target,
     string Note,
     double Confidence,
-    bool NeedsReview)
+    bool NeedsReview,
+    bool? IsCopiedCard = null)
 {
     public string SkillDisplay =>
         SkillKind == SkillKind.Ex
