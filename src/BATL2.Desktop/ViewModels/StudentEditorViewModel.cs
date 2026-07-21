@@ -71,6 +71,9 @@ public sealed class StudentEditorViewModel : ViewModelBase
     private double _normalDuration;
     private string _normalDefaultTarget = "自身";
     private string _note = string.Empty;
+    private string _llmHint = string.Empty;
+    private bool _hasS2BuffDurationBonus;
+    private string _selectedSpecialMechanicCategory = StudentSpecialMechanics.OtherCategory;
     private StudentSpecialMechanicOption _selectedSpecialMechanic = StudentSpecialMechanics.Find(StudentSpecialMechanics.None);
     private string _mechanicsJson = StudentMechanicsCodec.DefaultJson;
     private string _saveStatus = string.Empty;
@@ -86,6 +89,7 @@ public sealed class StudentEditorViewModel : ViewModelBase
         ReloadCommand = new RelayCommand(Reload);
         ResetCommand = new RelayCommand(ResetToDefaults);
         ApplyColorPresetCommand = new RelayCommand<string?>(ApplyColorPreset);
+        SelectSpecialMechanicTemplateCommand = new RelayCommand<string?>(SelectSpecialMechanicTemplate);
         LoadFromSnapshot(student);
         if (string.IsNullOrWhiteSpace(sourcePath) && student.Id == "new_student")
         {
@@ -114,6 +118,8 @@ public sealed class StudentEditorViewModel : ViewModelBase
     public IRelayCommand ResetCommand { get; }
 
     public IRelayCommand<string?> ApplyColorPresetCommand { get; }
+
+    public IRelayCommand<string?> SelectSpecialMechanicTemplateCommand { get; }
 
     public string SaveDirectory => WorkspacePaths.StudentFiles;
 
@@ -556,7 +562,36 @@ public sealed class StudentEditorViewModel : ViewModelBase
         set => SetProperty(ref _note, value);
     }
 
-    public IReadOnlyList<StudentSpecialMechanicOption> SpecialMechanicOptions { get; } = StudentSpecialMechanics.Options;
+    public string LlmHint
+    {
+        get => _llmHint;
+        set => SetProperty(ref _llmHint, value ?? string.Empty);
+    }
+
+    public bool HasS2BuffDurationBonus
+    {
+        get => _hasS2BuffDurationBonus;
+        set => SetProperty(ref _hasS2BuffDurationBonus, value);
+    }
+
+    public IReadOnlyList<string> SpecialMechanicCategoryOptions { get; } = StudentSpecialMechanics.Categories;
+
+    public ObservableCollection<StudentSpecialMechanicOption> SpecialMechanicOptions { get; } = [];
+
+    public string SelectedSpecialMechanicCategory
+    {
+        get => _selectedSpecialMechanicCategory;
+        set
+        {
+            var normalized = StudentSpecialMechanics.Categories.Contains(value)
+                ? value
+                : StudentSpecialMechanics.OtherCategory;
+            if (SetProperty(ref _selectedSpecialMechanicCategory, normalized))
+            {
+                RebuildSpecialMechanicOptions();
+            }
+        }
+    }
 
     public StudentSpecialMechanicOption SelectedSpecialMechanic
     {
@@ -564,13 +599,21 @@ public sealed class StudentEditorViewModel : ViewModelBase
         set
         {
             var normalized = value ?? StudentSpecialMechanics.Find(StudentSpecialMechanics.None);
-            SetProperty(ref _selectedSpecialMechanic, normalized);
+            if (SetProperty(ref _selectedSpecialMechanic, normalized))
+            {
+                OnPropertyChanged(nameof(SelectedSpecialMechanicDisplay));
+            }
             if (!_isLoadingMechanicTemplate)
             {
                 MechanicsJson = StudentSpecialMechanics.CreateTemplate(normalized.Id);
             }
         }
     }
+
+    public string SelectedSpecialMechanicDisplay =>
+        SelectedSpecialMechanic.Id == StudentSpecialMechanics.None
+            ? "无"
+            : SelectedSpecialMechanic.DisplayName;
 
     public void SetImagePath(string path)
     {
@@ -634,7 +677,9 @@ public sealed class StudentEditorViewModel : ViewModelBase
             NormalDefaultTarget: StudentMetadataLabels.ParseDefaultTarget(NormalDefaultTarget),
             ExSkillOptions: BuildExSkillOptions(),
             NormalSkillEffects: BuildNormalSkillEffects(),
-            CommonName: CommonName.Trim());
+            CommonName: CommonName.Trim(),
+            LlmHint: LlmHint.Trim(),
+            HasS2BuffDurationBonus: HasS2BuffDurationBonus);
     }
 
     public bool IsDefaultTemplateUnmodified() =>
@@ -779,15 +824,56 @@ public sealed class StudentEditorViewModel : ViewModelBase
         NormalPreCast = student.NormalPreCast.TotalSeconds;
         NormalDuration = student.NormalDuration.TotalSeconds;
         Note = student.Note;
+        LlmHint = student.LlmHint;
+        HasS2BuffDurationBonus = student.HasS2BuffDurationBonus;
         Position = StudentMetadataLabels.ToLabel(student.Position);
         Role = StudentMetadataLabels.ToLabel(student.Role);
         _isLoadingMechanicTemplate = true;
         MechanicsJson = StripSkillConfiguration(student.MechanicsJson);
         SelectedSpecialMechanic = StudentSpecialMechanics.Find(student.SpecialMechanicId);
+        SelectedSpecialMechanicCategory = SelectedSpecialMechanic.Category;
         _isLoadingMechanicTemplate = false;
         LoadExSkills(student);
         LoadNormalEffects(student);
         RefreshIcon();
+    }
+
+    private void RebuildSpecialMechanicOptions()
+    {
+        var previousId = SelectedSpecialMechanic.Id;
+        SpecialMechanicOptions.Clear();
+        foreach (var option in StudentSpecialMechanics.Options.Where(option => option.Category == SelectedSpecialMechanicCategory))
+        {
+            SpecialMechanicOptions.Add(option);
+        }
+
+        var selected = SpecialMechanicOptions.FirstOrDefault(option => option.Id == previousId) ??
+                       SpecialMechanicOptions.FirstOrDefault() ??
+                       StudentSpecialMechanics.Find(StudentSpecialMechanics.None);
+        if (!Equals(SelectedSpecialMechanic, selected))
+        {
+            SelectedSpecialMechanic = selected;
+        }
+        OnPropertyChanged(nameof(SpecialMechanicOptions));
+    }
+
+    private void SelectSpecialMechanicTemplate(string? payload)
+    {
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            return;
+        }
+
+        var parts = payload.Split('|', 2, StringSplitOptions.TrimEntries);
+        var category = parts.Length == 2 ? parts[0] : string.Empty;
+        var id = parts.Length == 2 ? parts[1] : parts[0];
+        var option =
+            StudentSpecialMechanics.Options.FirstOrDefault(item =>
+                item.Id == id && string.Equals(item.Category, category, StringComparison.Ordinal)) ??
+            StudentSpecialMechanics.Find(id);
+        _isLoadingMechanicTemplate = false;
+        SelectedSpecialMechanicCategory = option.Category;
+        SelectedSpecialMechanic = option;
     }
 
     private void LoadExSkills(StudentSnapshot student)

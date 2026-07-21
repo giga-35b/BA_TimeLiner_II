@@ -19,6 +19,7 @@ public sealed class CostTimelineCalculator
             .GroupBy(change => change.Time.Value)
             .ToDictionary(group => group.Key, group => group.ToArray());
         var recoveryEvaluation = RecoveryRateEvaluator.Create(plan);
+        var exCostChanges = ExCostChangeRuntime.Create(plan);
         var exCastsByTick = plan.SkillCasts
             .Where(skill => skill.Kind == SkillKind.Ex)
             .GroupBy(skill => skill.CastTime.Value)
@@ -26,11 +27,14 @@ public sealed class CostTimelineCalculator
 
         var points = new List<CostPoint>(plan.Duration.Value + 1);
         var resolvedSkillCosts = new Dictionary<string, int>(StringComparer.Ordinal);
+        var resolvedSkillCostDetails = new Dictionary<string, StudentExCostMechanicResolver.CostResolution>(StringComparer.Ordinal);
         var cost = 0d;
         var recoveryPerSecond = 0d;
 
         for (var tick = 0; tick <= plan.Duration.Value; tick++)
         {
+            exCostChanges.ApplyEventsAt(tick);
+
             if (checkpointsByTick.TryGetValue(tick, out var checkpointRate))
             {
                 recoveryPerSecond = checkpointRate;
@@ -57,12 +61,15 @@ public sealed class CostTimelineCalculator
                         throw new InvalidOperationException($"Skill cast references unknown student '{cast.StudentId}'.");
                     }
 
-                    var resolvedCost = StudentExCostMechanicResolver.ResolveActualCost(plan, student, cast, cost, tick);
+                    var resolved = StudentExCostMechanicResolver.ResolveCost(plan, student, cast, cost, tick, exCostChanges);
+                    var resolvedCost = resolved.FinalCost;
                     if (!string.IsNullOrWhiteSpace(cast.Id))
                     {
                         resolvedSkillCosts[cast.Id] = resolvedCost;
+                        resolvedSkillCostDetails[cast.Id] = resolved;
                     }
                     cost -= resolvedCost;
+                    exCostChanges.ConsumeForEx(student.Id);
                 }
             }
 
@@ -76,6 +83,6 @@ public sealed class CostTimelineCalculator
             }
         }
 
-        return new CostTimelineResult(points, resolvedSkillCosts);
+        return new CostTimelineResult(points, resolvedSkillCosts, resolvedSkillCostDetails);
     }
 }

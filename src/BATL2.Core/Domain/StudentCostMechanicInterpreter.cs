@@ -35,6 +35,7 @@ public static class StudentCostMechanicInterpreter
 
             var stacking = TryString(parameters, "stacking", out var stackingValue) ? stackingValue : "sum";
             var stackGroup = TryString(parameters, "stack_group", out var groupValue) ? groupValue : string.Empty;
+            var exOptionId = TryString(parameters, "ex_option_id", out var exOptionValue) ? exOptionValue : string.Empty;
             if (!IsSupported(effect, activation, target, operation, stacking))
             {
                 return new([], $"机制识别失败：rules[{index}].parameters 包含暂不支持的参数组合");
@@ -47,7 +48,8 @@ public static class StudentCostMechanicInterpreter
                 operation,
                 value,
                 stacking,
-                stackGroup));
+                stackGroup,
+                exOptionId));
         }
 
         return new(effects, string.Empty);
@@ -79,6 +81,11 @@ public static class StudentCostMechanicInterpreter
             return $"\u7279\u6B8A\u673A\u5236\uFF1AEX\u8D39\u7528 / EX {exIndex:0} \u6700\u591A\u989D\u5916\u6D88\u8017 {maxExtraCost:0} cost";
         }
 
+        if (LooksLikeExCostChangeRule(rule.Parameters))
+        {
+            return "特殊机制：EX费用 / EX技能cost变更（减费 buff，按费用轴自动结算）";
+        }
+
         if (!TryString(rule.Parameters, "character", out var character))
         {
             return "\u7279\u6B8A\u673A\u5236\uFF1AEX\u8D39\u7528 / \u673A\u5236\u8BC6\u522B\u5931\u8D25";
@@ -86,6 +93,14 @@ public static class StudentCostMechanicInterpreter
 
         return DescribeExCostCharacter(character);
     }
+
+    private static bool LooksLikeExCostChangeRule(IReadOnlyDictionary<string, JsonElement> parameters) =>
+        parameters.ContainsKey("buff_category") ||
+        parameters.ContainsKey("category") ||
+        parameters.ContainsKey("target_selector") ||
+        parameters.ContainsKey("effect_type") ||
+        parameters.ContainsKey("trigger_type") ||
+        parameters.TryGetValue("effect", out var effect) && effect.ValueKind == JsonValueKind.Object;
 
     private static string DescribeExCostCharacter(string character)
     {
@@ -110,7 +125,10 @@ public static class StudentCostMechanicInterpreter
             ? effect.Value.ToString("0.###%", CultureInfo.InvariantCulture)
             : effect.Value.ToString("+0.###;-0.###;0", CultureInfo.InvariantCulture);
         var stacking = effect.Stacking == "max" ? "（同组取最高，不叠加）" : string.Empty;
-        return $"特殊机制：{activation}，{target}回费率 {value}{stacking}";
+        var exOption = effect.Activation == "ex_buff" && !string.IsNullOrWhiteSpace(effect.ExOptionId)
+            ? $"（{effect.ExOptionId}）"
+            : string.Empty;
+        return $"特殊机制：{activation}{exOption}，{target}回费率 {value}{stacking}";
     }
 
     private static bool IsSupported(string effect, string activation, string target, string operation, string stacking) =>
@@ -168,4 +186,5 @@ public sealed record StudentCostMechanicEffect(
     string Operation,
     double Value,
     string Stacking,
-    string StackGroup);
+    string StackGroup,
+    string ExOptionId = "");

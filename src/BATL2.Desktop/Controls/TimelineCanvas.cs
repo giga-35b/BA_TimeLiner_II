@@ -36,6 +36,7 @@ public sealed class TimelineCanvas : Control
     private const double TimeAxisHeight = 23;
     private const double LanesTop = CostAreaHeight + TimeAxisHeight;
     private static readonly Color StageMechanicFillColor = Color.FromRgb(0, 192, 192);
+    private static readonly Color StudentMechanicFillColor = Color.FromRgb(255, 209, 102);
     private const double LaneHeight = 18;
     private const double BuffTrackHeight = LaneHeight * 2 / 3;
     private const double MinimumStudentGroupHeight = 28;
@@ -73,6 +74,7 @@ public sealed class TimelineCanvas : Control
     private string? _selectedSkillId;
     private string? _selectedEventId;
     private string? _selectedStageMechanicChangeId;
+    private string? _selectedStudentMechanicTriggerId;
     private bool _isDraggingSkill;
     private string? _dragSkillId;
     private double _dragPointerOffsetSeconds;
@@ -80,6 +82,8 @@ public sealed class TimelineCanvas : Control
     private string? _dragEventId;
     private bool _isDraggingStageMechanic;
     private string? _dragStageMechanicChangeId;
+    private bool _isDraggingStudentMechanic;
+    private string? _dragStudentMechanicTriggerId;
     private double _dragAlignedSeconds;
     private Point _objectDragStartPosition;
     private bool _didMoveObjectDuringDrag;
@@ -138,6 +142,14 @@ public sealed class TimelineCanvas : Control
 
     public event EventHandler<StageMechanicIdEventArgs>? StageMechanicDeleteRequested;
 
+    public event EventHandler<StudentMechanicDragEventArgs>? StudentMechanicDragStarted;
+
+    public event EventHandler<StudentMechanicDragEventArgs>? StudentMechanicDragChanged;
+
+    public event EventHandler? StudentMechanicDragCompleted;
+
+    public event EventHandler<StudentMechanicIdEventArgs>? StudentMechanicDeleteRequested;
+
     public event EventHandler<CostMarkerDragEventArgs>? CostMarkerDragStarted;
 
     public event EventHandler<CostMarkerDragEventArgs>? CostMarkerDragChanged;
@@ -162,7 +174,7 @@ public sealed class TimelineCanvas : Control
 
     public double ViewportDuration => _viewportDuration;
 
-    public Point EditorAnchor => _hoverPosition;
+    public Point EditorAnchor => GetSelectedBarEditorAnchor() ?? _hoverPosition;
 
     public bool LastObjectDragWasMovement => _didMoveObjectDuringDrag;
 
@@ -407,8 +419,12 @@ public sealed class TimelineCanvas : Control
                         var isTriangle = ShouldDrawAsTriangle(bar);
                         var rect = GetBarRect(bar, y);
                         var isStageMechanic = bar.IsStageMechanic || bar.Kind == TimelineBarKind.StageMechanic;
+                        var isStudentMechanic = bar.Kind == TimelineBarKind.StudentMechanic;
+                        var isMechanic = isStageMechanic || isStudentMechanic;
                         var typeColor = isStageMechanic
                             ? StageMechanicFillColor
+                            : isStudentMechanic
+                                ? StudentMechanicFillColor
                             : GetBarColor(bar.Kind);
                         var fillColor = bar.Kind switch
                         {
@@ -418,24 +434,31 @@ public sealed class TimelineCanvas : Control
                                 bar.FillColor ?? Colors.Transparent,
                             TimelineBarKind.Event => Color.Parse("#727A83"),
                             TimelineBarKind.StageMechanic => StageMechanicFillColor,
+                            TimelineBarKind.StudentMechanic => StudentMechanicFillColor,
                             _ => typeColor
                         };
-                        var brush = new SolidColorBrush(fillColor);
+                        IBrush brush = bar.Kind == TimelineBarKind.StudentMechanic && !bar.IsStudentMechanicManual
+                            ? Brushes.Transparent
+                            : new SolidColorBrush(fillColor);
                         var isSelected =
                             (!string.IsNullOrWhiteSpace(_selectedSkillId) && bar.SourceSkillId == _selectedSkillId) ||
                             (!string.IsNullOrWhiteSpace(_selectedEventId) && bar.SourceEventId == _selectedEventId) ||
                             (!string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) &&
-                             bar.SourceStageMechanicChangeId == _selectedStageMechanicChangeId);
+                             bar.SourceStageMechanicChangeId == _selectedStageMechanicChangeId) ||
+                            (!string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId) &&
+                             bar.SourceStudentMechanicTriggerId == _selectedStudentMechanicTriggerId);
                         var isDraggedObject =
                             (_isDraggingSkill && bar.SourceSkillId == _dragSkillId) ||
                             (_isDraggingEvent && bar.SourceEventId == _dragEventId) ||
-                            (_isDraggingStageMechanic && bar.SourceStageMechanicChangeId == _dragStageMechanicChangeId);
-                        var borderColor = isStageMechanic
+                            (_isDraggingStageMechanic && bar.SourceStageMechanicChangeId == _dragStageMechanicChangeId) ||
+                            (_isDraggingStudentMechanic && bar.SourceStudentMechanicTriggerId == _dragStudentMechanicTriggerId);
+                        var borderColor = isMechanic
                             ? isLight ? Colors.Black : Colors.White
                             : typeColor;
-                        var borderWidth = (isSelected ? 3d : 2d) * (isStageMechanic ? 0.5 : 1);
+                        var borderWidth = (isSelected ? 3d : 2d) * (isMechanic ? 0.5 : 1);
                         var borderPen = new Pen(new SolidColorBrush(borderColor), borderWidth);
-                        if (bar.Kind == TimelineBarKind.StageMechanic)
+                        using var opacityScope = context.PushOpacity(bar.IsStudentMechanicOverridden ? 0.5 : 1);
+                        if (bar.Kind is TimelineBarKind.StageMechanic or TimelineBarKind.StudentMechanic)
                         {
                             DrawStageMechanicChange(context, brush, borderPen, rect, bar.EndSecond > bar.StartSecond);
                         }
@@ -443,7 +466,7 @@ public sealed class TimelineCanvas : Control
                         {
                             var triangleBorderPen = new Pen(
                                 new SolidColorBrush(borderColor),
-                                (isSelected ? 1.5 : 1) * (isStageMechanic ? 0.5 : 1));
+                                (isSelected ? 1.5 : 1) * (isMechanic ? 0.5 : 1));
                             DrawUpwardTriangle(context, brush, triangleBorderPen, rect);
                         }
                         else if (bar.Kind is TimelineBarKind.Ex or TimelineBarKind.Normal)
@@ -484,11 +507,6 @@ public sealed class TimelineCanvas : Control
                                 GetContrastingTextBrush(fillColor));
                         }
 
-                        if (isSelected && IsDirectlyEditable(bar) && !isDraggedObject)
-                        {
-                            DrawDeleteButton(context, GetDeleteButtonRect(bar, rect));
-                        }
-
                     }
 
                     DrawVisibleBuffLabels(context, lane, y, viewportWidth);
@@ -511,7 +529,7 @@ public sealed class TimelineCanvas : Control
             DrawCreatePreview(context, model);
             DrawDragTimePanel(context, bounds);
         }
-        else if (_isDraggingSkill || _isDraggingEvent || _isDraggingStageMechanic || _isDraggingCostMarker)
+        else if (_isDraggingSkill || _isDraggingEvent || _isDraggingStageMechanic || _isDraggingStudentMechanic || _isDraggingCostMarker)
         {
             DrawDragTimePanel(context, bounds);
         }
@@ -688,13 +706,7 @@ public sealed class TimelineCanvas : Control
             IsInTimelineViewport(position))
         {
             Focus();
-            if (TryHitSelectedDeleteButton(model, position, out var deleteBar))
-            {
-                RequestDelete(deleteBar);
-                ClearSelection();
-                e.Handled = true;
-                return;
-            }
+            var hit = HitTestBar(model, position);
 
             var costMarker = HitTestCostMarker(model, position);
             if (costMarker is { IsStageMechanic: false })
@@ -722,9 +734,16 @@ public sealed class TimelineCanvas : Control
                 return;
             }
 
-            var hit = HitTestBar(model, position);
             if (hit is not null)
             {
+                if (hit.Value.Bar.Kind == TimelineBarKind.StudentMechanic &&
+                    string.IsNullOrWhiteSpace(hit.Value.Bar.SourceStudentMechanicTriggerId))
+                {
+                    ClearSelection();
+                    e.Handled = true;
+                    return;
+                }
+
                 _selectedBar = hit.Value.Bar;
                 _selectedCostMarker = null;
                 _selectedSkillId = hit.Value.Bar.Kind is TimelineBarKind.Ex or TimelineBarKind.Normal
@@ -736,7 +755,16 @@ public sealed class TimelineCanvas : Control
                 _selectedStageMechanicChangeId = hit.Value.Bar.Kind == TimelineBarKind.StageMechanic
                     ? hit.Value.Bar.SourceStageMechanicChangeId
                     : null;
-                TimelineBarSelected?.Invoke(this, new TimelineBarEventArgs(hit.Value.Bar, position));
+                _selectedStudentMechanicTriggerId = hit.Value.Bar.Kind == TimelineBarKind.StudentMechanic
+                    ? hit.Value.Bar.SourceStudentMechanicTriggerId
+                    : null;
+                if (hit.Value.Bar.Kind != TimelineBarKind.StudentMechanic ||
+                    !string.IsNullOrWhiteSpace(hit.Value.Bar.SourceStudentMechanicTriggerId))
+                {
+                    TimelineBarSelected?.Invoke(
+                        this,
+                        new TimelineBarEventArgs(hit.Value.Bar, GetBarEditorAnchor(model, hit.Value.Bar) ?? position));
+                }
 
                 if (hit.Value.Bar.Kind is TimelineBarKind.Ex or TimelineBarKind.Normal &&
                     !string.IsNullOrWhiteSpace(hit.Value.Bar.SourceSkillId))
@@ -777,6 +805,21 @@ public sealed class TimelineCanvas : Control
                     StageMechanicDragStarted?.Invoke(
                         this,
                         new StageMechanicDragEventArgs(_dragStageMechanicChangeId, hit.Value.Bar.StartSecond));
+                    e.Pointer.Capture(this);
+                }
+                else if (hit.Value.Bar.Kind == TimelineBarKind.StudentMechanic &&
+                         !string.IsNullOrWhiteSpace(hit.Value.Bar.SourceStudentMechanicTriggerId))
+                {
+                    _isDraggingStudentMechanic = true;
+                    _dragStudentMechanicTriggerId = hit.Value.Bar.SourceStudentMechanicTriggerId;
+                    _dragPointerOffsetSeconds = PointerTime(position) - hit.Value.Bar.StartSecond;
+                    _dragAlignedSeconds = hit.Value.Bar.StartSecond;
+                    _objectDragStartPosition = position;
+                    _didMoveObjectDuringDrag = false;
+                    _hoverPosition = position;
+                    StudentMechanicDragStarted?.Invoke(
+                        this,
+                        new StudentMechanicDragEventArgs(_dragStudentMechanicTriggerId, hit.Value.Bar.StartSecond));
                     e.Pointer.Capture(this);
                 }
 
@@ -865,6 +908,19 @@ public sealed class TimelineCanvas : Control
             StageMechanicDragChanged?.Invoke(
                 this,
                 new StageMechanicDragEventArgs(_dragStageMechanicChangeId, seconds));
+            _hoverPosition = dragPosition;
+            e.Handled = true;
+            return;
+        }
+
+        if (_isDraggingStudentMechanic && _dragStudentMechanicTriggerId is not null)
+        {
+            var dragPosition = e.GetPosition(this);
+            UpdateObjectDragMovement(dragPosition);
+            var seconds = PointerTime(dragPosition) - _dragPointerOffsetSeconds;
+            StudentMechanicDragChanged?.Invoke(
+                this,
+                new StudentMechanicDragEventArgs(_dragStudentMechanicTriggerId, seconds));
             _hoverPosition = dragPosition;
             e.Handled = true;
             return;
@@ -964,6 +1020,16 @@ public sealed class TimelineCanvas : Control
             return;
         }
 
+        if (_isDraggingStudentMechanic && e.InitialPressMouseButton == MouseButton.Left)
+        {
+            _isDraggingStudentMechanic = false;
+            _dragStudentMechanicTriggerId = null;
+            e.Pointer.Capture(null);
+            StudentMechanicDragCompleted?.Invoke(this, EventArgs.Empty);
+            e.Handled = true;
+            return;
+        }
+
         if (_isDraggingCostMarker && e.InitialPressMouseButton == MouseButton.Left)
         {
             _isDraggingCostMarker = false;
@@ -1018,6 +1084,12 @@ public sealed class TimelineCanvas : Control
             _dragStageMechanicChangeId = null;
             StageMechanicDragCompleted?.Invoke(this, EventArgs.Empty);
         }
+        if (_isDraggingStudentMechanic)
+        {
+            _isDraggingStudentMechanic = false;
+            _dragStudentMechanicTriggerId = null;
+            StudentMechanicDragCompleted?.Invoke(this, EventArgs.Empty);
+        }
         if (_isDraggingCostMarker)
         {
             _isDraggingCostMarker = false;
@@ -1033,6 +1105,7 @@ public sealed class TimelineCanvas : Control
             (!string.IsNullOrWhiteSpace(_selectedSkillId) ||
              !string.IsNullOrWhiteSpace(_selectedEventId) ||
              !string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) ||
+             !string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId) ||
              _selectedCostMarker is not null))
         {
             if (_selectedCostMarker is not null)
@@ -1583,62 +1656,31 @@ public sealed class TimelineCanvas : Control
         return null;
     }
 
-    private bool TryHitSelectedDeleteButton(
-        TimelineViewModel model,
-        Point position,
-        out TimelineBarViewModel bar)
+    private Point? GetSelectedBarEditorAnchor()
+    {
+        if (_selectedBar is null || Model is not { } model)
+        {
+            return null;
+        }
+
+        return GetBarEditorAnchor(model, _selectedBar);
+    }
+
+    private Point? GetBarEditorAnchor(TimelineViewModel model, TimelineBarViewModel bar)
     {
         for (var index = 0; index < model.Lanes.Count; index++)
         {
             var lane = model.Lanes[index];
-            var y = GetLaneTop(model, index);
-            foreach (var candidate in lane.Bars)
+            if (!lane.Bars.Contains(bar))
             {
-                var selected =
-                    (!string.IsNullOrWhiteSpace(_selectedSkillId) && candidate.SourceSkillId == _selectedSkillId) ||
-                    (!string.IsNullOrWhiteSpace(_selectedEventId) && candidate.SourceEventId == _selectedEventId) ||
-                    (!string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) &&
-                     candidate.SourceStageMechanicChangeId == _selectedStageMechanicChangeId);
-                if (selected && IsDirectlyEditable(candidate) &&
-                    GetDeleteButtonRect(candidate, GetBarRect(candidate, y)).Contains(position))
-                {
-                    bar = candidate;
-                    return true;
-                }
+                continue;
             }
+
+            var rect = GetBarRect(bar, GetLaneTop(model, index));
+            return new Point(rect.Right, rect.Bottom);
         }
 
-        bar = null!;
-        return false;
-    }
-
-    private static bool IsDirectlyEditable(TimelineBarViewModel bar) =>
-        bar.Kind is TimelineBarKind.Ex or TimelineBarKind.Normal or TimelineBarKind.Event or TimelineBarKind.StageMechanic;
-
-    private static Rect GetDeleteButtonRect(TimelineBarViewModel bar, Rect objectRect)
-    {
-        var right = objectRect.Right;
-        if (bar.Kind == TimelineBarKind.Event)
-        {
-            var labelLeft = objectRect.Width <= TriangleWidth + 0.001
-                ? objectRect.Right + 2
-                : objectRect.Left + 4;
-            right = Math.Max(right, labelLeft + MeasureTextWidth(bar.Label, 9));
-        }
-        return new Rect(right + 4, objectRect.Center.Y - 7, 14, 14);
-    }
-
-    private static void DrawDeleteButton(DrawingContext context, Rect rect)
-    {
-        var red = new SolidColorBrush(Color.Parse("#EF5350"));
-        context.DrawRectangle(
-            new SolidColorBrush(Color.Parse("#E61A2027")),
-            new Pen(new SolidColorBrush(Color.Parse("#7E3033")), 1),
-            rect);
-        var centerX = rect.Center.X;
-        context.DrawLine(new Pen(red, 1.5), new Point(centerX - 3, rect.Top + 4), new Point(centerX + 3, rect.Top + 4));
-        context.DrawLine(new Pen(red, 1.5), new Point(centerX - 1.5, rect.Top + 2.5), new Point(centerX + 1.5, rect.Top + 2.5));
-        context.DrawRectangle(null, new Pen(red, 1.3), new Rect(centerX - 3, rect.Top + 5.5, 6, 5));
+        return null;
     }
 
     private void RequestDelete(TimelineBarViewModel bar)
@@ -1657,6 +1699,11 @@ public sealed class TimelineCanvas : Control
         {
             StageMechanicDeleteRequested?.Invoke(this, new StageMechanicIdEventArgs(bar.SourceStageMechanicChangeId));
         }
+        else if (bar.Kind == TimelineBarKind.StudentMechanic &&
+                 !string.IsNullOrWhiteSpace(bar.SourceStudentMechanicTriggerId))
+        {
+            StudentMechanicDeleteRequested?.Invoke(this, new StudentMechanicIdEventArgs(bar.SourceStudentMechanicTriggerId));
+        }
     }
 
     private void ClearSelection()
@@ -1665,6 +1712,7 @@ public sealed class TimelineCanvas : Control
         _selectedSkillId = null;
         _selectedEventId = null;
         _selectedStageMechanicChangeId = null;
+        _selectedStudentMechanicTriggerId = null;
         _selectedCostMarker = null;
         TimelineSelectionCleared?.Invoke(this, EventArgs.Empty);
         InvalidateVisual();
@@ -1686,7 +1734,8 @@ public sealed class TimelineCanvas : Control
 
         if (!string.IsNullOrWhiteSpace(_selectedSkillId) ||
             !string.IsNullOrWhiteSpace(_selectedEventId) ||
-            !string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId))
+            !string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) ||
+            !string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId))
         {
             _selectedBar = model.Lanes
                 .SelectMany(lane => lane.Bars)
@@ -1694,7 +1743,9 @@ public sealed class TimelineCanvas : Control
                     (!string.IsNullOrWhiteSpace(_selectedSkillId) && bar.SourceSkillId == _selectedSkillId) ||
                     (!string.IsNullOrWhiteSpace(_selectedEventId) && bar.SourceEventId == _selectedEventId) ||
                     (!string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) &&
-                     bar.SourceStageMechanicChangeId == _selectedStageMechanicChangeId));
+                     bar.SourceStageMechanicChangeId == _selectedStageMechanicChangeId) ||
+                    (!string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId) &&
+                     bar.SourceStudentMechanicTriggerId == _selectedStudentMechanicTriggerId));
         }
     }
 
@@ -1749,7 +1800,7 @@ public sealed class TimelineCanvas : Control
             return new Rect(x, laneY, SkillMarkerWidth, LaneHeight);
         }
 
-        if (bar.Kind == TimelineBarKind.StageMechanic)
+        if (bar.Kind is TimelineBarKind.StageMechanic or TimelineBarKind.StudentMechanic)
         {
             const double diamondSize = 12;
             var endX = TimeToX(bar.EndSecond);
@@ -1785,7 +1836,7 @@ public sealed class TimelineCanvas : Control
     private Rect GetBarHitRect(TimelineBarViewModel bar, double laneY)
     {
         var rect = GetBarRect(bar, laneY);
-        if (bar.Kind == TimelineBarKind.StageMechanic)
+        if (bar.Kind is TimelineBarKind.StageMechanic or TimelineBarKind.StudentMechanic)
         {
             return rect.Inflate(new Thickness(4, 4));
         }
@@ -1801,7 +1852,7 @@ public sealed class TimelineCanvas : Control
     }
 
     private bool ShouldDrawAsTriangle(TimelineBarViewModel bar) =>
-        bar.Kind is not (TimelineBarKind.Ex or TimelineBarKind.Normal or TimelineBarKind.StageMechanic) &&
+        bar.Kind is not (TimelineBarKind.Ex or TimelineBarKind.Normal or TimelineBarKind.StageMechanic or TimelineBarKind.StudentMechanic) &&
         (bar.EndSecond - bar.StartSecond) * _pixelsPerSecond < TriangleConversionThreshold;
 
     private static void DrawUpwardTriangle(
@@ -2355,6 +2406,13 @@ public sealed class StageMechanicDragEventArgs(string changeId, double seconds) 
     public double Seconds { get; } = seconds;
 }
 
+public sealed class StudentMechanicDragEventArgs(string triggerId, double seconds) : EventArgs
+{
+    public string TriggerId { get; } = triggerId;
+
+    public double Seconds { get; } = seconds;
+}
+
 public sealed class SkillIdEventArgs(string skillId) : EventArgs
 {
     public string SkillId { get; } = skillId;
@@ -2368,6 +2426,11 @@ public sealed class EventIdEventArgs(string eventId) : EventArgs
 public sealed class StageMechanicIdEventArgs(string changeId) : EventArgs
 {
     public string ChangeId { get; } = changeId;
+}
+
+public sealed class StudentMechanicIdEventArgs(string triggerId) : EventArgs
+{
+    public string TriggerId { get; } = triggerId;
 }
 
 public sealed class CostMarkerEventArgs(TimelineCostMarkerViewModel marker, Point anchor) : EventArgs

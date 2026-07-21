@@ -1,5 +1,5 @@
-using System.Text.Json;
 using System.Text.Encodings.Web;
+using System.Text.Json;
 
 namespace BATL2.Core.Domain;
 
@@ -50,11 +50,16 @@ public static class StudentMechanicRuleRouter
                         exCostRules.Add(rule);
                         break;
                     }
-                    if (!TryCharacter(rule.Parameters, out var costCharacter))
+
+                    if (TryCharacter(rule.Parameters, out var costCharacter))
                     {
-                        return StudentMechanicRuleSet.Failed($"机制识别失败：rules[{index}] 的 ex_cost 规则缺少 character");
+                        exCostCharacters.Add(costCharacter);
                     }
-                    exCostCharacters.Add(costCharacter);
+                    else if (!LooksLikeStructuredExCostRule(rule.Parameters))
+                    {
+                        return StudentMechanicRuleSet.Failed($"机制识别失败：rules[{index}] 的 ex_cost 规则缺少 character 或结构化 EX 费用配置");
+                    }
+
                     exCostRules.Add(rule);
                     break;
                 default:
@@ -92,9 +97,20 @@ public static class StudentMechanicRuleRouter
             character = element.GetString()?.Trim() ?? string.Empty;
             return character.Length > 0;
         }
+
         character = string.Empty;
         return false;
     }
+
+    private static bool LooksLikeStructuredExCostRule(IReadOnlyDictionary<string, JsonElement> parameters) =>
+        parameters.ContainsKey("buff_category") ||
+        parameters.ContainsKey("category") ||
+        parameters.ContainsKey("trigger") ||
+        parameters.ContainsKey("trigger_type") ||
+        parameters.ContainsKey("target_selector") ||
+        parameters.ContainsKey("effect") ||
+        parameters.ContainsKey("effect_type") ||
+        parameters.ContainsKey("operation");
 
     private static bool TryInteger(
         IReadOnlyDictionary<string, JsonElement> parameters,

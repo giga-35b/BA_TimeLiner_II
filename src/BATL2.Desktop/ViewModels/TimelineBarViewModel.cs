@@ -15,4 +15,7 @@ public sealed record TimelineBarViewModel(
     bool ShowInHoverTooltip = true,
     string? SourceEventId = null,
     string? SourceStageMechanicChangeId = null,
-    bool IsStageMechanic = false);
+    bool IsStageMechanic = false,
+    string? SourceStudentMechanicTriggerId = null,
+    bool IsStudentMechanicManual = false,
+    bool IsStudentMechanicOverridden = false);

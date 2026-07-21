@@ -6,6 +6,7 @@
 .agents/
 .codex/
 .codex_backups/
+AGENTS.md
 .git_empty_backup/
 
 *.user

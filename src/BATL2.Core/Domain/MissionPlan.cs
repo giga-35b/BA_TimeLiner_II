@@ -44,6 +44,8 @@ public sealed class MissionPlan
 
     public List<StageMechanicChangePoint> StageMechanicChanges { get; } = [];
 
+    public List<StudentMechanicTriggerPoint> StudentMechanicTriggers { get; } = [];
+
     public HashSet<string> SuppressedAutomaticStageMechanicIds { get; } = new(StringComparer.Ordinal);
 
     public double MaxCost

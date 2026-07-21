@@ -54,6 +54,10 @@ public partial class StudentSelectionWindow : Window
         {
             return;
         }
+        if ((args.Source as Control)?.FindAncestorOfType<CheckBox>() is not null)
+        {
+            return;
+        }
 
         _draggedCard = card;
         _draggedStudent = item;

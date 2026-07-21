@@ -45,6 +45,9 @@ public sealed record StudentSnapshot(
     IReadOnlyList<StudentExOption>? ExSkillOptions = null,
     IReadOnlyList<StudentSkillEffect>? NormalSkillEffects = null,
     string CommonName = "",
+    string LlmHint = "",
+    bool HasS2BuffDurationBonus = false,
+    bool ApplyS2BuffDurationBonus = false,
     [property: JsonIgnore] string SourceAppVersion = "")
 {
     public static StudentSnapshot Minimal(string id, string displayName, int exCost) =>

@@ -44,6 +44,11 @@ public sealed class AutomaticCostTimelineBuilder
 
                 foreach (var cast in ExCasts(plan, student))
                 {
+                    if (!MatchesExOption(effect, cast))
+                    {
+                        continue;
+                    }
+
                     foreach (var interval in GetExEffectIntervals(plan, student, cast)
                                  .Where(interval => interval.EffectKind == SkillEffectKind.Buff && interval.End > interval.Start))
                     {
@@ -198,6 +203,10 @@ public sealed class AutomaticCostTimelineBuilder
 
     private static IEnumerable<SkillCast> ExCasts(MissionPlan plan, StudentSnapshot student) =>
         plan.SkillCasts.Where(cast => cast.StudentId == student.Id && cast.Kind == SkillKind.Ex);
+
+    private static bool MatchesExOption(StudentCostMechanicEffect effect, SkillCast cast) =>
+        string.IsNullOrWhiteSpace(effect.ExOptionId) ||
+        string.Equals(effect.ExOptionId, cast.ExOptionId, StringComparison.OrdinalIgnoreCase);
 
     private static IEnumerable<(int Start, int End, SkillEffectKind EffectKind)> GetExEffectIntervals(
         MissionPlan plan,

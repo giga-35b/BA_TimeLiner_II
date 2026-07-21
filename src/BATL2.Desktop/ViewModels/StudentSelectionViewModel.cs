@@ -33,8 +33,7 @@ public sealed class StudentSelectionViewModel : ViewModelBase
 
         foreach (var student in selectedStudents)
         {
-            var libraryItem = _allStudents.FirstOrDefault(item => item.Student.Id == student.Id);
-            SelectedStudents.Add(libraryItem ?? new StudentSelectionItemViewModel(student, workspaceRoot));
+            SelectedStudents.Add(new StudentSelectionItemViewModel(student, workspaceRoot));
         }
     }
 
@@ -114,14 +113,14 @@ public sealed class StudentSelectionViewModel : ViewModelBase
     }
 
     public IReadOnlyList<StudentSnapshot> SelectedSnapshots =>
-        SelectedStudents.Select(item => item.Student).ToArray();
+        SelectedStudents.Select(item => item.ToSelectedSnapshot()).ToArray();
 
     public void Add(StudentSelectionItemViewModel item)
     {
         if (IsSingleSelectionMode)
         {
             SelectedStudents.Clear();
-            SelectedStudents.Add(item);
+            SelectedStudents.Add(new StudentSelectionItemViewModel(item.Student, _workspaceRoot, item.SourcePath));
             StatusMessage = $"已选择 {item.DisplayName}";
             return;
         }
@@ -132,7 +131,7 @@ public sealed class StudentSelectionViewModel : ViewModelBase
             return;
         }
 
-        SelectedStudents.Add(item);
+        SelectedStudents.Add(new StudentSelectionItemViewModel(item.Student, _workspaceRoot, item.SourcePath));
         StatusMessage = $"已添加 {item.DisplayName}";
     }
 

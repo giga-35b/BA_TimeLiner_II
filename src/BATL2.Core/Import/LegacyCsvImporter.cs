@@ -126,7 +126,8 @@ public sealed class LegacyCsvImporter
                 EffectKind: ParseSkillEffectKind(ValueAt(row, 4, string.Empty)),
                 Note: ValueAt(row, 5, string.Empty),
                 Id: ValueAt(row, 6, Guid.NewGuid().ToString("N")),
-                ExOptionId: ValueAt(row, 7, string.Empty)));
+                ExOptionId: ValueAt(row, 7, string.Empty),
+                IsCostManualOverride: OptionalInt(row, 2).HasValue));
         }
 
         foreach (var row in Rows(sections, "student_ns"))

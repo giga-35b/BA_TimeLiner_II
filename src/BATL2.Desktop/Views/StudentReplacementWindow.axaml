@@ -75,9 +75,14 @@
             </Border>
         </Grid>
 
-        <Grid Grid.Row="1" ColumnDefinitions="*,Auto" Margin="0,14,0,0">
+        <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto" Margin="0,14,0,0" ColumnSpacing="12">
             <TextBlock Text="{Binding ValidationMessage}" VerticalAlignment="Center"/>
-            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
+            <CheckBox Grid.Column="1"
+                      Content="s2 buff"
+                      VerticalAlignment="Center"
+                      IsVisible="{Binding ShowS2BuffOption}"
+                      IsChecked="{Binding ApplyS2BuffDurationBonus, Mode=TwoWay}"/>
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8">
                 <Button Content="取消" Click="OnCancelClick" Padding="18,7"/>
                 <Button Content="应用" Click="OnApplyClick" IsEnabled="{Binding CanApply}" Padding="18,7" Background="#2D6F8E" Foreground="White"/>
             </StackPanel>

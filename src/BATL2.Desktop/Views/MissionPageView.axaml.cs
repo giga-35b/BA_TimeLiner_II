@@ -35,6 +35,8 @@ public partial class MissionPageView : UserControl
     private InitialCardOrderStudentViewModel? _draggedInitialCardOrderStudent;
     private Point _initialCardOrderDragStart;
     private bool _isInitialCardOrderDragging;
+    private bool _suppressApplyOnTimelineSelectionClear;
+    private bool _suppressSelectedTimelineEditorApply;
 
     public MissionPageView()
     {
@@ -55,7 +57,7 @@ public partial class MissionPageView : UserControl
         {
             if (GetMission() is { } mission)
             {
-                if (mission.HasSelectedTimelineObject)
+                if (!_suppressApplyOnTimelineSelectionClear && mission.HasSelectedTimelineObject)
                 {
                     mission.ApplySelectedTimelineObjectEdits();
                 }
@@ -75,6 +77,10 @@ public partial class MissionPageView : UserControl
         MissionTimeline.StageMechanicDragChanged += OnStageMechanicDragChanged;
         MissionTimeline.StageMechanicDragCompleted += OnSkillDragCompleted;
         MissionTimeline.StageMechanicDeleteRequested += OnStageMechanicDeleteRequested;
+        MissionTimeline.StudentMechanicDragStarted += OnStudentMechanicDragStarted;
+        MissionTimeline.StudentMechanicDragChanged += OnStudentMechanicDragChanged;
+        MissionTimeline.StudentMechanicDragCompleted += OnSkillDragCompleted;
+        MissionTimeline.StudentMechanicDeleteRequested += OnStudentMechanicDeleteRequested;
         MissionTimeline.CostMarkerSelected += OnCostMarkerSelected;
         MissionTimeline.CostMarkerDragStarted += OnCostMarkerDragStarted;
         MissionTimeline.CostMarkerDragChanged += OnCostMarkerDragChanged;
@@ -151,7 +157,15 @@ public partial class MissionPageView : UserControl
         GetMission()?.CompleteSkillDrag();
         if (MissionTimeline.LastObjectDragWasMovement)
         {
-            MissionTimeline.ClearTimelineSelection();
+            _suppressApplyOnTimelineSelectionClear = true;
+            try
+            {
+                MissionTimeline.ClearTimelineSelection();
+            }
+            finally
+            {
+                _suppressApplyOnTimelineSelectionClear = false;
+            }
             TimelineEditorOverlay.IsVisible = false;
         }
         else
@@ -200,6 +214,25 @@ public partial class MissionPageView : UserControl
 
     private void OnStageMechanicDeleteRequested(object? sender, StageMechanicIdEventArgs args) =>
         GetMission()?.DeleteStageMechanicChange(args.ChangeId);
+
+    private void OnStudentMechanicDragStarted(object? sender, StudentMechanicDragEventArgs args)
+    {
+        TimelineEditorOverlay.IsVisible = false;
+        GetMission()?.BeginStudentMechanicTriggerDrag(args.TriggerId);
+    }
+
+    private void OnStudentMechanicDragChanged(object? sender, StudentMechanicDragEventArgs args)
+    {
+        var mission = GetMission();
+        mission?.MoveStudentMechanicTrigger(args.TriggerId, args.Seconds);
+        if (mission?.GetStudentMechanicTriggerTime(args.TriggerId) is { } alignedSeconds)
+        {
+            MissionTimeline.SetDragAlignedSeconds(alignedSeconds);
+        }
+    }
+
+    private void OnStudentMechanicDeleteRequested(object? sender, StudentMechanicIdEventArgs args) =>
+        GetMission()?.DeleteStudentMechanicTrigger(args.TriggerId);
 
     private void OnCostMarkerSelected(object? sender, CostMarkerEventArgs args)
     {
@@ -463,6 +496,11 @@ public partial class MissionPageView : UserControl
 
     private void OnSelectedTimelineExOptionChanged(object? sender, SelectionChangedEventArgs args)
     {
+        if (_suppressSelectedTimelineEditorApply)
+        {
+            return;
+        }
+
         if (sender is ComboBox { SelectedItem: ExOptionChoiceViewModel option } &&
             GetMission() is { } mission)
         {
@@ -473,6 +511,11 @@ public partial class MissionPageView : UserControl
 
     private void OnSelectedTimelineTargetChanged(object? sender, SelectionChangedEventArgs args)
     {
+        if (_suppressSelectedTimelineEditorApply)
+        {
+            return;
+        }
+
         if (sender is ComboBox { SelectedItem: TargetOptionViewModel option } &&
             GetMission() is { } mission)
         {
@@ -483,14 +526,35 @@ public partial class MissionPageView : UserControl
 
     private void OnSelectedTimelineEditorCheckPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
     {
+        if (_suppressSelectedTimelineEditorApply)
+        {
+            return;
+        }
+
         if (args.Property == ToggleButton.IsCheckedProperty)
         {
             GetMission()?.ApplySelectedTimelineObjectEditsFromEditor();
         }
     }
 
+    private void OnSelectedTimelineCostValueFocused(object? sender, RoutedEventArgs args)
+    {
+        GetMission()?.MarkSelectedTimelineCostOverrideTouchedFromEditor();
+    }
+
+    private void OnSelectedTimelineCostOverrideToggleClick(object? sender, RoutedEventArgs args)
+    {
+        GetMission()?.ToggleSelectedTimelineCostManualOverrideFromEditor();
+        args.Handled = true;
+    }
+
     private void OnSelectedTimelineEditorLostFocus(object? sender, RoutedEventArgs args)
     {
+        if (_suppressSelectedTimelineEditorApply)
+        {
+            return;
+        }
+
         if (GetMission() is not { } mission)
         {
             return;
@@ -528,20 +592,27 @@ public partial class MissionPageView : UserControl
         }
 
         var reopenEditor = TimelineEditorOverlay.IsVisible && mission.HasSelectedTimelineObject;
-        var anchor = MissionTimeline.EditorAnchor;
-        TimelineEditorOverlay.IsVisible = false;
-        if (undo)
+        _suppressSelectedTimelineEditorApply = true;
+        try
         {
-            mission.UndoSkillEdit(preserveSelection: reopenEditor);
+            TimelineEditorOverlay.IsVisible = false;
+            if (undo)
+            {
+                mission.UndoSkillEdit(preserveSelection: reopenEditor);
+            }
+            else
+            {
+                mission.RedoSkillEdit(preserveSelection: reopenEditor);
+            }
         }
-        else
+        finally
         {
-            mission.RedoSkillEdit(preserveSelection: reopenEditor);
+            _suppressSelectedTimelineEditorApply = false;
         }
 
         if (reopenEditor && mission.HasSelectedTimelineObject)
         {
-            ShowTimelineEditor(anchor);
+            ShowTimelineEditor(MissionTimeline.EditorAnchor);
         }
     }
 
@@ -634,6 +705,12 @@ public partial class MissionPageView : UserControl
         CommitTimelineNumericTextBox(StageMechanicIntervalStartTextBox);
         CommitTimelineNumericTextBox(StageMechanicIntervalEndTextBox);
         GetMission()?.AddStageMechanicInterval();
+    }
+
+    private void OnAddStudentMechanicTriggerClick(object? sender, RoutedEventArgs args)
+    {
+        CommitTimelineNumericTextBox(StudentMechanicTriggerTimeTextBox);
+        GetMission()?.AddStudentMechanicTrigger();
     }
 
     private async void OnParseTextAxisImportClick(object? sender, RoutedEventArgs args)
@@ -894,6 +971,23 @@ public partial class MissionPageView : UserControl
     private void OnAutomaticallySetCostTimelineClick(object? sender, RoutedEventArgs args) =>
         GetMission()?.AutomaticallySetCostTimeline();
 
+    private async void OnRecalculateExSkillCostsClick(object? sender, RoutedEventArgs args)
+    {
+        if (GetMission() is not { } mission || TopLevel.GetTopLevel(this) is not Window owner)
+        {
+            return;
+        }
+
+        if (await ConfirmationDialog.ShowAsync(
+                owner,
+                "重算EX费用",
+                "这会根据当前费用轴、EX费用变更、复制牌、额外消耗和费用超载重算所有EX费用，并覆盖当前手动费用锁定。该操作可撤销。\n\n是否继续？",
+                "重算"))
+        {
+            mission.RecalculateExSkillCosts();
+        }
+    }
+
     private void OnAddDirectCostChangeClick(object? sender, RoutedEventArgs args) =>
         GetMission()?.AddDirectCostChange();
 
@@ -1149,9 +1243,9 @@ public partial class MissionPageView : UserControl
         var window = new StudentReplacementWindow { DataContext = replacementViewModel };
         if (await window.ShowDialog<bool>(owner) &&
             replacementViewModel.SelectedCurrentStudent is { } current &&
-            replacementViewModel.SelectedReplacementStudent is { } replacement)
+            replacementViewModel.CreateReplacementSnapshot() is { } replacement)
         {
-            viewModel.Mission.ReplaceStudent(current.Student.Id, replacement.Student);
+            viewModel.Mission.ReplaceStudent(current.Student.Id, replacement);
         }
     }
 
@@ -1448,6 +1542,7 @@ public partial class MissionPageView : UserControl
             "time:stage-point" => mission.StageMechanicPointTimeSeconds,
             "time:stage-interval-start" => mission.StageMechanicIntervalStartSeconds,
             "time:stage-interval-end" => mission.StageMechanicIntervalEndSeconds,
+            "time:student-mechanic-trigger" => mission.StudentMechanicTriggerTimeSeconds,
             _ => 0
         };
         var value = rule.StartsWith("time:", StringComparison.Ordinal)
@@ -1491,6 +1586,10 @@ public partial class MissionPageView : UserControl
             case "time:stage-interval-end":
                 mission.StageMechanicIntervalEndSeconds = value;
                 value = mission.StageMechanicIntervalEndSeconds;
+                break;
+            case "time:student-mechanic-trigger":
+                mission.StudentMechanicTriggerTimeSeconds = value;
+                value = mission.StudentMechanicTriggerTimeSeconds;
                 break;
         }
 

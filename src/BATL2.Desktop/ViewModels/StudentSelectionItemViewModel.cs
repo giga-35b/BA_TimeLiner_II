@@ -12,12 +12,14 @@ namespace BATL2.Desktop.ViewModels;
 public sealed class StudentSelectionItemViewModel : ViewModelBase
 {
     private bool _showSourceFileName;
+    private bool _applyS2BuffDurationBonus;
 
     public StudentSelectionItemViewModel(StudentSnapshot student, string workspaceRoot, string? sourcePath = null)
     {
         Student = student;
         SourcePath = sourcePath;
         Icon = LoadIcon(student.ImagePath, workspaceRoot, sourcePath);
+        _applyS2BuffDurationBonus = student.ApplyS2BuffDurationBonus;
     }
 
     public StudentSnapshot Student { get; }
@@ -39,12 +41,35 @@ public sealed class StudentSelectionItemViewModel : ViewModelBase
 
     public string SourceFileName => SourcePath is null ? string.Empty : Path.GetFileName(SourcePath);
 
+    public bool ShowS2BuffOption => Student.HasS2BuffDurationBonus;
+
+    public bool ApplyS2BuffDurationBonus
+    {
+        get => _applyS2BuffDurationBonus;
+        set
+        {
+            if (SetProperty(ref _applyS2BuffDurationBonus, value))
+            {
+                OnPropertyChanged(nameof(MetadataSummary));
+                OnPropertyChanged(nameof(S2BuffSummary));
+            }
+        }
+    }
+
     public string MetadataSummary =>
         $"常用称呼：{DisplayOrUnset(Student.CommonName)}\n" +
         $"前后排：{(Student.Position == StudentPositionKind.Special ? "后排" : "前排")}    " +
         $"角色定位：{StudentMetadataLabels.ToLabel(Student.Role)}";
 
+    public string S2BuffSummary => $"s2 buff持续力：{(ApplyS2BuffDurationBonus ? "已应用" : "未应用")}";
+
     public string SkillSummary => BuildSkillSummary(Student);
+
+    public StudentSnapshot ToSelectedSnapshot() =>
+        Student with
+        {
+            ApplyS2BuffDurationBonus = Student.HasS2BuffDurationBonus && ApplyS2BuffDurationBonus
+        };
 
     private static string BuildSkillSummary(StudentSnapshot student)
     {

@@ -27,6 +27,7 @@ public sealed class MissionPageViewModel : ViewModelBase
     private string _stageSourcePath = string.Empty;
     private string _selectedStudentId = string.Empty;
     private readonly List<TargetOptionViewModel> _targetOptions = [];
+    private readonly ObservableCollection<TargetOptionViewModel> _selectedTimelineTargetOptions = [];
     private readonly ObservableCollection<MissionStudentChoiceViewModel> _studentSkillChoices = [];
     private readonly ObservableCollection<InitialCardOrderStudentViewModel> _initialCardOrderStudents = [];
     private readonly ObservableCollection<ExOptionChoiceViewModel> _exOptionChoices = [];
@@ -65,6 +66,9 @@ public sealed class MissionPageViewModel : ViewModelBase
     private string _selectedTimelineValueText = string.Empty;
     private string _selectedTimelineNote = string.Empty;
     private bool _isLoadingSelectedTimelineEditor;
+    private bool _selectedTimelineCostEditorTouched;
+    private bool _selectedTimelineHasCostManualOverride;
+    private string _selectedTimelineCostTextOnFocus = string.Empty;
     private double _eventStartSeconds;
     private double _eventEndSeconds;
     private string _eventNote = string.Empty;
@@ -73,10 +77,15 @@ public sealed class MissionPageViewModel : ViewModelBase
     private StageMechanicChoiceViewModel? _selectedStageMechanicChoice;
     private TargetOptionViewModel? _selectedStageMechanicTargetOption;
     private string? _selectedStageMechanicChangeId;
+    private string? _selectedStudentMechanicTriggerId;
     private double _stageMechanicPointTimeSeconds;
     private double _stageMechanicIntervalStartSeconds;
     private double _stageMechanicIntervalEndSeconds;
     private string _stageMechanicNote = string.Empty;
+    private readonly ObservableCollection<StudentMechanicTriggerChoiceViewModel> _studentMechanicTriggerChoices = [];
+    private StudentMechanicTriggerChoiceViewModel? _selectedStudentMechanicTriggerChoice;
+    private double _studentMechanicTriggerTimeSeconds;
+    private string _studentMechanicTriggerNote = string.Empty;
     private double _recoveryNodeTimeSeconds;
     private double _recoveryPerSecond = 0.42;
     private int _recoveryUnitCount;
@@ -124,6 +133,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         RebuildTargetOptions(selectDefault: true);
         DiagnosticLog.Write("MissionPageViewModel.ctor: RebuildStageMechanicChoices");
         RebuildStageMechanicChoices();
+        RebuildStudentMechanicTriggerChoices();
         DiagnosticLog.Write("MissionPageViewModel.ctor: InitializeCountdownInputs");
         InitializeCountdownInputs();
         DiagnosticLog.Write("MissionPageViewModel.ctor: LoadTextAxisApiKeySettings");
@@ -501,6 +511,8 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public IReadOnlyList<TargetOptionViewModel> TargetOptions => _targetOptions;
 
+    public IReadOnlyList<TargetOptionViewModel> SelectedTimelineTargetOptions => _selectedTimelineTargetOptions;
+
     public ObservableCollection<MissionStudentChoiceViewModel> StudentSkillChoices => _studentSkillChoices;
 
     public ObservableCollection<InitialCardOrderStudentViewModel> InitialCardOrderStudents => _initialCardOrderStudents;
@@ -826,10 +838,41 @@ public sealed class MissionPageViewModel : ViewModelBase
         set => SetProperty(ref _stageMechanicNote, value ?? string.Empty);
     }
 
+    public IReadOnlyList<StudentMechanicTriggerChoiceViewModel> StudentMechanicTriggerChoices => _studentMechanicTriggerChoices;
+
+    public StudentMechanicTriggerChoiceViewModel? SelectedStudentMechanicTriggerChoice
+    {
+        get => _selectedStudentMechanicTriggerChoice;
+        set => SetProperty(ref _selectedStudentMechanicTriggerChoice, value);
+    }
+
+    public bool HasStudentMechanicTriggerChoices => _studentMechanicTriggerChoices.Count > 0;
+
+    public double StudentMechanicTriggerTimeSeconds
+    {
+        get => _studentMechanicTriggerTimeSeconds;
+        set
+        {
+            if (SetProperty(ref _studentMechanicTriggerTimeSeconds, NormalizeFrameTime(value)))
+            {
+                OnPropertyChanged(nameof(StudentMechanicTriggerTimeDisplay));
+            }
+        }
+    }
+
+    public string StudentMechanicTriggerTimeDisplay => TimeDisplayFormatter.Format(StudentMechanicTriggerTimeSeconds);
+
+    public string StudentMechanicTriggerNote
+    {
+        get => _studentMechanicTriggerNote;
+        set => SetProperty(ref _studentMechanicTriggerNote, value ?? string.Empty);
+    }
+
     public bool CanDeleteSelectedTimelineObject =>
         !string.IsNullOrWhiteSpace(_selectedTimelineSkillId) ||
         !string.IsNullOrWhiteSpace(_selectedTimelineEventId) ||
         !string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId) ||
+        !string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId) ||
         !string.IsNullOrWhiteSpace(_selectedCostCheckpointId) ||
         !string.IsNullOrWhiteSpace(_selectedDirectCostChangeId);
 
@@ -861,7 +904,8 @@ public sealed class MissionPageViewModel : ViewModelBase
 
     public bool SelectedTimelineHasNote => _selectedTimelineKind is
         TimelineSelectionKind.Ex or TimelineSelectionKind.Normal or TimelineSelectionKind.Event or
-        TimelineSelectionKind.DirectCostChange or TimelineSelectionKind.StageMechanic;
+        TimelineSelectionKind.DirectCostChange or TimelineSelectionKind.StageMechanic or
+        TimelineSelectionKind.StudentMechanic;
 
     public string SelectedTimelineTitle
     {
@@ -904,15 +948,7 @@ public sealed class MissionPageViewModel : ViewModelBase
     public ExOptionChoiceViewModel? SelectedTimelineExOption
     {
         get => _selectedTimelineExOption;
-        set
-        {
-            if (SetProperty(ref _selectedTimelineExOption, value) &&
-                value is not null &&
-                !_isLoadingSelectedTimelineEditor)
-            {
-                SelectedTimelineValueText = value.Cost.ToString(CultureInfo.InvariantCulture);
-            }
-        }
+        set => SetProperty(ref _selectedTimelineExOption, value);
     }
 
     public string SelectedTimelineNote
@@ -926,6 +962,29 @@ public sealed class MissionPageViewModel : ViewModelBase
         get => _selectedTimelineUseCopiedCard;
         set => SetProperty(ref _selectedTimelineUseCopiedCard, value);
     }
+
+    public bool SelectedTimelineHasCostManualOverride
+    {
+        get => _selectedTimelineHasCostManualOverride;
+        private set
+        {
+            if (SetProperty(ref _selectedTimelineHasCostManualOverride, value))
+            {
+                OnPropertyChanged(nameof(SelectedTimelineShowsCostOverrideBadge));
+                OnPropertyChanged(nameof(SelectedTimelineCostOverrideIcon));
+                OnPropertyChanged(nameof(SelectedTimelineCostOverrideForeground));
+            }
+        }
+    }
+
+    public bool SelectedTimelineShowsCostOverrideBadge =>
+        _selectedTimelineKind == TimelineSelectionKind.Ex;
+
+    public string SelectedTimelineCostOverrideIcon =>
+        SelectedTimelineHasCostManualOverride ? "🔒" : "🔓";
+
+    public string SelectedTimelineCostOverrideForeground =>
+        SelectedTimelineHasCostManualOverride ? "#EF9A9A" : "#FFFFFF";
 
     public double RecoveryNodeTimeSeconds
     {
@@ -1842,9 +1901,15 @@ public sealed class MissionPageViewModel : ViewModelBase
             ? effectTargets[0]
             : ResolveTarget(student, kind);
         var effect = kind == SkillKind.Ex ? exOption?.EffectKind ?? student.ExType : student.NormalType;
+        var templateCost = kind == SkillKind.Ex
+            ? ResolveSkillTemplateCost(student, exOption?.Id ?? string.Empty)
+            : 0;
         costOverride = kind == SkillKind.Ex
-            ? Math.Clamp(costOverride ?? SkillExCost, 0, 10)
+            ? Math.Clamp(costOverride ?? templateCost, 0, 10)
             : null;
+        var isManualCostOverride = kind == SkillKind.Ex &&
+                                   costOverride.HasValue &&
+                                   costOverride.Value != templateCost;
         CaptureSkillSnapshotForUndo();
         _plan.SkillCasts.Add(new SkillCast(
             student.Id,
@@ -1856,7 +1921,8 @@ public sealed class MissionPageViewModel : ViewModelBase
             Id: Guid.NewGuid().ToString("N"),
             ExOptionId: exOption?.Id ?? string.Empty,
             EffectTargets: effectTargets,
-            IsCopiedCard: kind == SkillKind.Ex && HasCopyCardMechanicStudent ? SkillUseCopiedCard : null));
+            IsCopiedCard: kind == SkillKind.Ex && HasCopyCardMechanicStudent ? SkillUseCopiedCard : null,
+            IsCostManualOverride: isManualCostOverride));
         OperationStatus = $"已添加 {student.DisplayName} {(kind == SkillKind.Ex ? "EX" : "NS")} @ {FormatCountdown(time)}";
         SkillTimeSeconds = ElapsedToCountdown(time);
         RefreshComputedViews();
@@ -1872,6 +1938,9 @@ public sealed class MissionPageViewModel : ViewModelBase
             : null;
         _selectedStageMechanicChangeId = bar.Kind == TimelineBarKind.StageMechanic
             ? bar.SourceStageMechanicChangeId
+            : null;
+        _selectedStudentMechanicTriggerId = bar.Kind == TimelineBarKind.StudentMechanic
+            ? bar.SourceStudentMechanicTriggerId
             : null;
         _selectedCostCheckpointId = null;
         _selectedDirectCostChangeId = null;
@@ -1890,6 +1959,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         _selectedTimelineSkillId = null;
         _selectedTimelineEventId = null;
         _selectedStageMechanicChangeId = null;
+        _selectedStudentMechanicTriggerId = null;
         _selectedCostCheckpointId = marker.Kind == TimelineCostMarkerKind.RecoveryRate ? marker.Id : null;
         _selectedDirectCostChangeId = marker.Kind == TimelineCostMarkerKind.DirectChange ? marker.Id : null;
         LoadSelectedTimelineEditor();
@@ -1902,6 +1972,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         _selectedTimelineSkillId = null;
         _selectedTimelineEventId = null;
         _selectedStageMechanicChangeId = null;
+        _selectedStudentMechanicTriggerId = null;
         _selectedCostCheckpointId = null;
         _selectedDirectCostChangeId = null;
         _selectedTimelineKind = TimelineSelectionKind.None;
@@ -2110,6 +2181,26 @@ public sealed class MissionPageViewModel : ViewModelBase
         RefreshComputedViews();
     }
 
+    public void AddStudentMechanicTrigger()
+    {
+        if (SelectedStudentMechanicTriggerChoice is not { } choice)
+        {
+            OperationStatus = "添加失败：当前没有可手动触发的学生机制";
+            return;
+        }
+
+        var elapsed = CountdownToElapsed(StudentMechanicTriggerTimeSeconds);
+        CaptureSkillSnapshotForUndo();
+        _plan.StudentMechanicTriggers.Add(new StudentMechanicTriggerPoint(
+            choice.StudentId,
+            choice.RuleId,
+            TimeTick.FromSeconds(NormalizeElapsedTime(elapsed)),
+            Guid.NewGuid().ToString("N"),
+            StudentMechanicTriggerNote.Trim()));
+        OperationStatus = $"已添加学生机制触发点：{choice.DisplayName} @ {FormatCountdown(elapsed)}";
+        RefreshComputedViews();
+    }
+
     public void BeginStageMechanicDrag(string changeId)
     {
         if (_plan.StageMechanicChanges.Any(change => change.Id == changeId))
@@ -2154,6 +2245,37 @@ public sealed class MissionPageViewModel : ViewModelBase
     public double? GetStageMechanicChangeStartTime(string changeId) =>
         _plan.StageMechanicChanges.FirstOrDefault(change => change.Id == changeId)?.StartTime.TotalSeconds;
 
+    public void BeginStudentMechanicTriggerDrag(string triggerId)
+    {
+        if (_plan.StudentMechanicTriggers.Any(trigger => trigger.Id == triggerId))
+        {
+            _dragStartSnapshot = CreateTimelineEditSnapshot();
+        }
+    }
+
+    public void MoveStudentMechanicTrigger(string triggerId, double seconds)
+    {
+        var index = _plan.StudentMechanicTriggers.FindIndex(trigger => trigger.Id == triggerId);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var item = _plan.StudentMechanicTriggers[index];
+        var time = TimeTick.FromSeconds(NormalizeElapsedTime(SnapTime(seconds)));
+        if (item.Time == time)
+        {
+            return;
+        }
+
+        _plan.StudentMechanicTriggers[index] = item with { Time = time };
+        OperationStatus = $"绉诲姩瀛︾敓鏈哄埗瑙﹀彂鐐硅嚦 {FormatCountdown(time.TotalSeconds)}";
+        RefreshComputedViews();
+    }
+
+    public double? GetStudentMechanicTriggerTime(string triggerId) =>
+        _plan.StudentMechanicTriggers.FirstOrDefault(trigger => trigger.Id == triggerId)?.Time.TotalSeconds;
+
     public void DeleteStageMechanicChange(string changeId)
     {
         var index = _plan.StageMechanicChanges.FindIndex(change => change.Id == changeId);
@@ -2173,6 +2295,21 @@ public sealed class MissionPageViewModel : ViewModelBase
         ClearTimelineSelection();
     }
 
+    public void DeleteStudentMechanicTrigger(string triggerId)
+    {
+        var index = _plan.StudentMechanicTriggers.FindIndex(trigger => trigger.Id == triggerId);
+        if (index < 0)
+        {
+            return;
+        }
+
+        CaptureSkillSnapshotForUndo();
+        _plan.StudentMechanicTriggers.RemoveAt(index);
+        OperationStatus = "宸插垹闄ゅ鐢熸満鍒惰Е鍙戠偣";
+        RefreshComputedViews();
+        ClearTimelineSelection();
+    }
+
     public void DeleteSelectedTimelineObject()
     {
         if (!string.IsNullOrWhiteSpace(_selectedTimelineSkillId))
@@ -2186,6 +2323,10 @@ public sealed class MissionPageViewModel : ViewModelBase
         else if (!string.IsNullOrWhiteSpace(_selectedStageMechanicChangeId))
         {
             DeleteStageMechanicChange(_selectedStageMechanicChangeId);
+        }
+        else if (!string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId))
+        {
+            DeleteStudentMechanicTrigger(_selectedStudentMechanicTriggerId);
         }
         else if (!string.IsNullOrWhiteSpace(_selectedCostCheckpointId))
         {
@@ -2209,17 +2350,43 @@ public sealed class MissionPageViewModel : ViewModelBase
                 var student = _plan.Students.FirstOrDefault(candidate => candidate.Id == item.StudentId);
                 var countdown = ParseClockOrFallback(SelectedTimelineTimeText, ElapsedToCountdown(item.CastTime.TotalSeconds));
                 var elapsed = CountdownToElapsed(countdown);
-                var cost = item.Kind == SkillKind.Ex
-                    ? Math.Clamp(ParseIntOrFallback(SelectedTimelineValueText, item.CostOverride ?? student?.ExCost ?? 0), 0, 10)
-                    : item.CostOverride;
                 var target = SelectedTimelineTargetOption?.Target ?? item.Target;
                 var exOption = item.Kind == SkillKind.Ex
                     ? SelectedTimelineExOption
                     : null;
+                var templateCost = item.Kind == SkillKind.Ex && student is not null
+                    ? ResolveSkillTemplateCost(student, exOption?.Id ?? item.ExOptionId)
+                    : 0;
+                var previousTemplateCost = item.Kind == SkillKind.Ex && student is not null
+                    ? ResolveSkillTemplateCost(student, item.ExOptionId)
+                    : 0;
+                var previousDisplayedCost = item.IsCostManualOverride
+                    ? item.CostOverride ?? previousTemplateCost
+                    : ResolveDisplayedSkillCost(item, student) ?? previousTemplateCost;
+                var parsedCost = Math.Clamp(
+                    ParseIntOrFallback(SelectedTimelineValueText, previousDisplayedCost),
+                    0,
+                    (int)Math.Ceiling(MissionMaxCost + 10));
+                var costValueChangedByEditor = item.Kind == SkillKind.Ex &&
+                                               !_selectedTimelineCostEditorTouched &&
+                                               !item.IsCostManualOverride &&
+                                               parsedCost != previousDisplayedCost;
+                var shouldKeepManualCost = item.Kind == SkillKind.Ex &&
+                                           (item.IsCostManualOverride || _selectedTimelineCostEditorTouched || costValueChangedByEditor);
+                var cost = item.Kind == SkillKind.Ex
+                    ? shouldKeepManualCost ? parsedCost : item.CostOverride
+                    : item.CostOverride;
+                var isManualCostOverride = item.Kind == SkillKind.Ex && shouldKeepManualCost;
+                var copiedCardValue = item.Kind == SkillKind.Ex && HasCopyCardMechanicStudent
+                    ? item.IsCopiedCard.HasValue || SelectedTimelineUseCopiedCard
+                        ? SelectedTimelineUseCopiedCard
+                        : (bool?)null
+                    : item.IsCopiedCard;
                 _plan.SkillCasts[index] = item with
                 {
                     CastTime = TimeTick.FromSeconds(elapsed),
                     CostOverride = cost,
+                    IsCostManualOverride = isManualCostOverride,
                     Target = target,
                     EffectTargets = item.EffectTargets is { Count: > 0 }
                         ? item.EffectTargets.Select((effectTarget, effectIndex) => effectIndex == 0 ? target : effectTarget).ToArray()
@@ -2227,9 +2394,7 @@ public sealed class MissionPageViewModel : ViewModelBase
                     Note = SelectedTimelineNote.Trim(),
                     ExOptionId = exOption?.Id ?? item.ExOptionId,
                     EffectKind = exOption?.EffectKind ?? item.EffectKind,
-                    IsCopiedCard = item.Kind == SkillKind.Ex && HasCopyCardMechanicStudent
-                        ? SelectedTimelineUseCopiedCard
-                        : item.IsCopiedCard
+                    IsCopiedCard = copiedCardValue
                 };
             }
         }
@@ -2276,6 +2441,20 @@ public sealed class MissionPageViewModel : ViewModelBase
                 };
             }
         }
+        else if (!string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId))
+        {
+            var index = _plan.StudentMechanicTriggers.FindIndex(item => item.Id == _selectedStudentMechanicTriggerId);
+            if (index >= 0)
+            {
+                var item = _plan.StudentMechanicTriggers[index];
+                var countdown = ParseClockOrFallback(SelectedTimelineTimeText, ElapsedToCountdown(item.Time.TotalSeconds));
+                _plan.StudentMechanicTriggers[index] = item with
+                {
+                    Time = TimeTick.FromSeconds(CountdownToElapsed(countdown)),
+                    Note = SelectedTimelineNote.Trim()
+                };
+            }
+        }
         else if (!string.IsNullOrWhiteSpace(_selectedCostCheckpointId))
         {
             var index = _plan.CostCheckpoints.FindIndex(item => item.Id == _selectedCostCheckpointId);
@@ -2314,16 +2493,21 @@ public sealed class MissionPageViewModel : ViewModelBase
             }
         }
 
-        if (!SnapshotMatchesCurrentPlan(before))
+        var changed = !SnapshotMatchesCurrentPlan(before);
+        if (changed)
         {
             _dragStartSnapshot = null;
             _undoSkillSnapshots.Push(before);
             _redoSkillSnapshots.Clear();
         }
 
-        RefreshComputedViews();
-        LoadSelectedTimelineEditor();
-        OperationStatus = "已应用选中对象的修改";
+        _selectedTimelineCostEditorTouched = false;
+        if (changed)
+        {
+            RefreshComputedViews();
+            LoadSelectedTimelineEditor();
+            OperationStatus = "已应用选中对象的修改";
+        }
     }
 
     public void ApplySelectedTimelineObjectEditsFromEditor()
@@ -2334,6 +2518,64 @@ public sealed class MissionPageViewModel : ViewModelBase
         }
 
         ApplySelectedTimelineObjectEdits();
+    }
+
+    public void MarkSelectedTimelineCostOverrideTouchedFromEditor()
+    {
+        _selectedTimelineCostTextOnFocus = SelectedTimelineValueText;
+    }
+
+    public void ToggleSelectedTimelineCostManualOverrideFromEditor()
+    {
+        if (_isLoadingSelectedTimelineEditor ||
+            _selectedTimelineKind != TimelineSelectionKind.Ex ||
+            string.IsNullOrWhiteSpace(_selectedTimelineSkillId))
+        {
+            return;
+        }
+
+        if (SelectedTimelineHasCostManualOverride)
+        {
+            ClearSelectedTimelineCostManualOverrideFromEditor();
+            return;
+        }
+
+        _selectedTimelineCostEditorTouched = true;
+        ApplySelectedTimelineObjectEdits();
+        OperationStatus = "已启用费用超控";
+    }
+
+    public void ClearSelectedTimelineCostManualOverrideFromEditor()
+    {
+        if (_selectedTimelineKind != TimelineSelectionKind.Ex ||
+            string.IsNullOrWhiteSpace(_selectedTimelineSkillId))
+        {
+            return;
+        }
+
+        var index = _plan.SkillCasts.FindIndex(item => item.Id == _selectedTimelineSkillId);
+        if (index < 0)
+        {
+            return;
+        }
+
+        var before = CreateTimelineEditSnapshot();
+        _plan.SkillCasts[index] = _plan.SkillCasts[index] with
+        {
+            CostOverride = null,
+            IsCostManualOverride = false
+        };
+        _selectedTimelineCostEditorTouched = false;
+
+        if (!SnapshotMatchesCurrentPlan(before))
+        {
+            _undoSkillSnapshots.Push(before);
+            _redoSkillSnapshots.Clear();
+        }
+
+        RefreshComputedViews();
+        LoadSelectedTimelineEditor();
+        OperationStatus = "已取消费用超控并重新计算费用";
     }
 
     public void AddCostCheckpoint()
@@ -2357,6 +2599,56 @@ public sealed class MissionPageViewModel : ViewModelBase
         OperationStatus = $"已自动重建费用轴：{mechanismSummary}。本次操作可撤销。";
         RefreshComputedViews();
         ClearTimelineSelection();
+    }
+
+    public void RecalculateExSkillCosts()
+    {
+        var exCount = _plan.SkillCasts.Count(cast => cast.Kind == SkillKind.Ex);
+        if (exCount == 0)
+        {
+            OperationStatus = "当前作战计划没有 EX 技能记录，无需重算费用";
+            return;
+        }
+
+        CaptureSkillSnapshotForUndo();
+        DiagnosticLog.Write($"RecalculateExSkillCosts: start | exCount={exCount}");
+        for (var index = 0; index < _plan.SkillCasts.Count; index++)
+        {
+            var cast = _plan.SkillCasts[index];
+            if (cast.Kind == SkillKind.Ex)
+            {
+                _plan.SkillCasts[index] = cast with
+                {
+                    CostOverride = null,
+                    IsCostManualOverride = false
+                };
+            }
+        }
+
+        var result = new CostTimelineCalculator().Calculate(_plan);
+        for (var index = 0; index < _plan.SkillCasts.Count; index++)
+        {
+            var cast = _plan.SkillCasts[index];
+            if (cast.Kind != SkillKind.Ex)
+            {
+                continue;
+            }
+
+            var fallbackCost = _plan.Students.FirstOrDefault(student => student.Id == cast.StudentId) is { } student
+                ? ResolveSkillTemplateCost(student, cast.ExOptionId)
+                : 0;
+            var resolvedCost = result.ResolvedCostFor(cast.Id) ?? fallbackCost;
+            _plan.SkillCasts[index] = cast with
+            {
+                CostOverride = Math.Max(0, resolvedCost),
+                IsCostManualOverride = false
+            };
+        }
+
+        DiagnosticLog.Write("RecalculateExSkillCosts: completed");
+        OperationStatus = $"已重算 {exCount} 个 EX 的费用，并清除费用超控";
+        RefreshComputedViews();
+        LoadSelectedTimelineEditor();
     }
 
     private AutomaticCostTimeline ApplyAutomaticCostTimelineToPlan(MissionPlan sourcePlan)
@@ -2595,11 +2887,13 @@ public sealed class MissionPageViewModel : ViewModelBase
         {
             var skill = _plan.SkillCasts[skillIndex];
             var newStudentId = skill.StudentId == oldStudentId ? replacement.Id : skill.StudentId;
-            var newCostOverride = skill.StudentId == oldStudentId &&
-                                  skill.Kind == SkillKind.Ex &&
-                                  skill.CostOverride == oldStudent.ExCost
-                ? replacement.ExCost
-                : skill.CostOverride;
+            var newCostOverride = skill.CostOverride;
+            if (skill.StudentId == oldStudentId &&
+                skill.Kind == SkillKind.Ex &&
+                !skill.IsCostManualOverride)
+            {
+                newCostOverride = ResolveSkillTemplateCost(replacement, skill.ExOptionId);
+            }
             var newTarget = skill.Target.Kind == UnitKind.Student && skill.Target.Id == oldStudentId
                 ? UnitRef.Student(replacement.Id)
                 : skill.Target;
@@ -3079,7 +3373,7 @@ public sealed class MissionPageViewModel : ViewModelBase
                 : string.Empty;
             if (selectedCardIsUnavailable)
             {
-                message = AppendCardOrderMessage(message, "该 EX 仍处于前摇或后摇中，当前不可释放。");
+                message = AppendCardOrderMessage(message, "该 EX 仍处于技能动画中，当前不可释放。");
             }
             var context = new CardOrderExStateContext(
                 _plan,
@@ -3093,7 +3387,6 @@ public sealed class MissionPageViewModel : ViewModelBase
             var stateHint = exStateHintProvider.BeforeEx(context);
             var selectedOptionForLock = StudentSkillEffectResolver.ResolveExOption(student, skill.ExOptionId);
             var animationReadySeconds = skill.CastTime.TotalSeconds +
-                                        Math.Max(0, selectedOptionForLock?.PreCastSeconds ?? student.ExPreCast.TotalSeconds) +
                                         Math.Max(0, selectedOptionForLock?.RecoverySeconds ?? 0);
             var actionHintText = stateHint.Text;
             var actionHintIsWarning = stateHint.IsWarning;
@@ -3278,6 +3571,7 @@ public sealed class MissionPageViewModel : ViewModelBase
             $"stageChanges={_plan.StageMechanicChanges.Count}");
         DiagnosticLog.Write("RefreshComputedViews: StageMechanicRuntime.Synchronize");
         StageMechanicRuntime.Synchronize(_plan);
+        RebuildStudentMechanicTriggerChoices();
         DiagnosticLog.Write("RefreshComputedViews: CostTimelineCalculator.Calculate");
         var result = new CostTimelineCalculator().Calculate(_plan);
         DiagnosticLog.Write($"RefreshComputedViews: cost calculated | points={result.Points.Count}");
@@ -3349,6 +3643,11 @@ public sealed class MissionPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(StageMechanicIntervalStartDisplay));
         OnPropertyChanged(nameof(StageMechanicIntervalEndSeconds));
         OnPropertyChanged(nameof(StageMechanicIntervalEndDisplay));
+        OnPropertyChanged(nameof(StudentMechanicTriggerChoices));
+        OnPropertyChanged(nameof(HasStudentMechanicTriggerChoices));
+        OnPropertyChanged(nameof(SelectedStudentMechanicTriggerChoice));
+        OnPropertyChanged(nameof(StudentMechanicTriggerTimeSeconds));
+        OnPropertyChanged(nameof(StudentMechanicTriggerTimeDisplay));
         OnPropertyChanged(nameof(RecoveryNodeTimeSeconds));
         OnPropertyChanged(nameof(RecoveryPerSecond));
         OnPropertyChanged(nameof(RecoveryUnitCount));
@@ -3638,6 +3937,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         evaluationPlan.DirectCostChanges.AddRange(simulationPlan.DirectCostChanges.Where(change => !IsAutomaticCostChange(change)));
         evaluationPlan.DirectCostChanges.AddRange(generated.DirectCostChanges);
         evaluationPlan.StageMechanicChanges.AddRange(simulationPlan.StageMechanicChanges);
+        evaluationPlan.StudentMechanicTriggers.AddRange(simulationPlan.StudentMechanicTriggers);
         foreach (var id in simulationPlan.SuppressedAutomaticStageMechanicIds)
         {
             evaluationPlan.SuppressedAutomaticStageMechanicIds.Add(id);
@@ -3766,6 +4066,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         plan.CostCheckpoints.AddRange(_plan.CostCheckpoints);
         plan.DirectCostChanges.AddRange(_plan.DirectCostChanges);
         plan.StageMechanicChanges.AddRange(_plan.StageMechanicChanges);
+        plan.StudentMechanicTriggers.AddRange(_plan.StudentMechanicTriggers);
         foreach (var id in _plan.SuppressedAutomaticStageMechanicIds)
         {
             plan.SuppressedAutomaticStageMechanicIds.Add(id);
@@ -3877,6 +4178,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         _stageMechanicPointTimeSeconds = duration;
         _stageMechanicIntervalStartSeconds = duration;
         _stageMechanicIntervalEndSeconds = Math.Max(0, duration - 1);
+        _studentMechanicTriggerTimeSeconds = duration;
         _recoveryNodeTimeSeconds = duration;
         _directChangeTimeSeconds = duration;
     }
@@ -3891,6 +4193,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         UpdateSelectedStudentChoice();
         RebuildExOptionChoices();
         RebuildStageMechanicTargetOptions();
+        RebuildStudentMechanicTriggerChoices();
         OnPropertyChanged(nameof(StudentSkillChoices));
         OnPropertyChanged(nameof(HasCopyCardMechanicStudent));
     }
@@ -4029,6 +4332,23 @@ public sealed class MissionPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsStageMechanicTargetSelectionEnabled));
     }
 
+    private void RebuildStudentMechanicTriggerChoices()
+    {
+        var previousKey = SelectedStudentMechanicTriggerChoice?.Key;
+        _studentMechanicTriggerChoices.Clear();
+        foreach (var definition in ExCostChangeRuntime.GetManualTriggerDefinitions(_plan))
+        {
+            _studentMechanicTriggerChoices.Add(new StudentMechanicTriggerChoiceViewModel(definition));
+        }
+
+        SelectedStudentMechanicTriggerChoice =
+            _studentMechanicTriggerChoices.FirstOrDefault(choice => choice.Key == previousKey) ??
+            _studentMechanicTriggerChoices.FirstOrDefault();
+        OnPropertyChanged(nameof(StudentMechanicTriggerChoices));
+        OnPropertyChanged(nameof(HasStudentMechanicTriggerChoices));
+        OnPropertyChanged(nameof(SelectedStudentMechanicTriggerChoice));
+    }
+
     private void RebuildExOptionChoices()
     {
         var previousId = SelectedExOption?.Id;
@@ -4158,10 +4478,43 @@ public sealed class MissionPageViewModel : ViewModelBase
         if (HasSelectedTimelineObject && !string.IsNullOrWhiteSpace(_selectedTimelineSkillId))
         {
             var skill = _plan.SkillCasts.FirstOrDefault(item => item.Id == _selectedTimelineSkillId);
-            SelectedTimelineTargetOption = skill is null
-                ? null
-                : _targetOptions.FirstOrDefault(option => option.Target == skill.Target);
+            RebuildSelectedTimelineTargetOptions(skill);
         }
+    }
+
+    private void RebuildSelectedTimelineTargetOptions(SkillCast? skill)
+    {
+        _selectedTimelineTargetOptions.Clear();
+        if (skill is null)
+        {
+            SelectedTimelineTargetOption = null;
+            OnPropertyChanged(nameof(SelectedTimelineTargetOptions));
+            return;
+        }
+
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel("自身", UnitRef.Student(skill.StudentId)));
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel("全体我方", UnitRef.AllAllies()));
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel("除自身外全体我方", UnitRef.AllAlliesExceptSelf()));
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel("全体我方前排", UnitRef.AllFrontAllies()));
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel("全体我方后排", UnitRef.AllBackAllies()));
+
+        var mainEnemy = _plan.MainEnemy ?? EnemySnapshot.Main(string.Empty);
+        _selectedTimelineTargetOptions.Add(new TargetOptionViewModel(
+            string.IsNullOrWhiteSpace(mainEnemy.DisplayName) ? "主敌人" : mainEnemy.DisplayName,
+            UnitRef.MainEnemy(mainEnemy.Id)));
+
+        foreach (var student in _plan.Students.Where(student => student.Id != skill.StudentId))
+        {
+            _selectedTimelineTargetOptions.Add(new TargetOptionViewModel(student.DisplayName, UnitRef.Student(student.Id)));
+        }
+        foreach (var unit in _plan.OtherUnits)
+        {
+            _selectedTimelineTargetOptions.Add(new TargetOptionViewModel(unit.DisplayName, UnitRef.OtherUnit(unit.Id)));
+        }
+
+        SelectedTimelineTargetOption = _selectedTimelineTargetOptions.FirstOrDefault(option => option.Target == skill.Target)
+            ?? _selectedTimelineTargetOptions.FirstOrDefault();
+        OnPropertyChanged(nameof(SelectedTimelineTargetOptions));
     }
 
     private void LoadSelectedTimelineEditor()
@@ -4188,6 +4541,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         SelectedTimelineExOption = null;
         SelectedTimelineNote = string.Empty;
         SelectedTimelineUseCopiedCard = false;
+        SelectedTimelineHasCostManualOverride = false;
 
         if (!string.IsNullOrWhiteSpace(_selectedTimelineSkillId) &&
             _plan.SkillCasts.FirstOrDefault(item => item.Id == _selectedTimelineSkillId) is { } skill)
@@ -4197,14 +4551,15 @@ public sealed class MissionPageViewModel : ViewModelBase
             SelectedTimelineTitle = $"{student?.DisplayName ?? skill.StudentId} {(skill.Kind == SkillKind.Ex ? "EX" : "NS")}";
             SelectedTimelineTimeText = TimeDisplayFormatter.Format(ElapsedToCountdown(skill.CastTime.TotalSeconds));
             SelectedTimelineValueText = skill.Kind == SkillKind.Ex
-                ? (skill.CostOverride ?? student?.ExCost ?? 0).ToString(CultureInfo.InvariantCulture)
+                ? (ResolveDisplayedSkillCost(skill, student) ??
+                   (student is null ? 0 : ResolveSkillTemplateCost(student, skill.ExOptionId))).ToString(CultureInfo.InvariantCulture)
                 : string.Empty;
-            SelectedTimelineTargetOption = _targetOptions.FirstOrDefault(option => option.Target == skill.Target)
-                ?? _targetOptions.FirstOrDefault();
+            RebuildSelectedTimelineTargetOptions(skill);
             SelectedTimelineExOption = _exOptionChoices.FirstOrDefault(option => option.Id == skill.ExOptionId)
                 ?? _exOptionChoices.FirstOrDefault();
             SelectedTimelineNote = skill.Note;
             SelectedTimelineUseCopiedCard = skill.IsCopiedCard == true;
+            SelectedTimelineHasCostManualOverride = skill.Kind == SkillKind.Ex && skill.IsCostManualOverride;
         }
         else if (!string.IsNullOrWhiteSpace(_selectedTimelineEventId) &&
                  _plan.Events.FirstOrDefault(item => item.Id == _selectedTimelineEventId) is { } missionEvent)
@@ -4231,6 +4586,17 @@ public sealed class MissionPageViewModel : ViewModelBase
             }
             SelectedTimelineNote = stageChange.Note;
         }
+        else if (!string.IsNullOrWhiteSpace(_selectedStudentMechanicTriggerId) &&
+                 _plan.StudentMechanicTriggers.FirstOrDefault(item => item.Id == _selectedStudentMechanicTriggerId) is { } studentTrigger)
+        {
+            _selectedTimelineKind = TimelineSelectionKind.StudentMechanic;
+            var choice = _studentMechanicTriggerChoices.FirstOrDefault(item =>
+                item.StudentId == studentTrigger.StudentId &&
+                item.RuleId == studentTrigger.RuleId);
+            SelectedTimelineTitle = $"\u5B66\u751F\u673A\u5236\uFF1A{choice?.DisplayName ?? studentTrigger.RuleId}";
+            SelectedTimelineTimeText = TimeDisplayFormatter.Format(ElapsedToCountdown(studentTrigger.Time.TotalSeconds));
+            SelectedTimelineNote = studentTrigger.Note;
+        }
         else if (!string.IsNullOrWhiteSpace(_selectedCostCheckpointId) &&
                  _plan.CostCheckpoints.FirstOrDefault(item => item.Id == _selectedCostCheckpointId) is { } checkpoint)
         {
@@ -4253,6 +4619,30 @@ public sealed class MissionPageViewModel : ViewModelBase
         NotifySelectedTimelineEditorProperties();
     }
 
+    private int? ResolveDisplayedSkillCost(SkillCast skill, StudentSnapshot? student)
+    {
+        if (skill.Kind != SkillKind.Ex || student is null)
+        {
+            return null;
+        }
+
+        if (skill.IsCostManualOverride && skill.CostOverride is { } manualCost)
+        {
+            return Math.Max(0, manualCost);
+        }
+
+        try
+        {
+            return new CostTimelineCalculator().Calculate(_plan).ResolvedCostFor(skill.Id) ??
+                   skill.CostOverride ??
+                   ResolveSkillTemplateCost(student, skill.ExOptionId);
+        }
+        catch
+        {
+            return skill.CostOverride ?? ResolveSkillTemplateCost(student, skill.ExOptionId);
+        }
+    }
+
     private void NotifySelectedTimelineEditorProperties()
     {
         OnPropertyChanged(nameof(HasSelectedTimelineObject));
@@ -4266,6 +4656,9 @@ public sealed class MissionPageViewModel : ViewModelBase
         OnPropertyChanged(nameof(SelectedTimelineCanUseCopiedCard));
         OnPropertyChanged(nameof(SelectedTimelineHasNote));
         OnPropertyChanged(nameof(SelectedTimelineValueLabel));
+        OnPropertyChanged(nameof(SelectedTimelineShowsCostOverrideBadge));
+        OnPropertyChanged(nameof(SelectedTimelineCostOverrideIcon));
+        OnPropertyChanged(nameof(SelectedTimelineCostOverrideForeground));
     }
 
     private static double ParseDoubleOrFallback(string? text, double fallback) =>
@@ -4285,6 +4678,12 @@ public sealed class MissionPageViewModel : ViewModelBase
         Math.Round(
             Math.Max(0, double.IsFinite(seconds) ? seconds : 0) * TimeTick.TicksPerSecond,
             MidpointRounding.AwayFromZero) / TimeTick.TicksPerSecond;
+
+    private static int ResolveSkillTemplateCost(StudentSnapshot student, string? exOptionId)
+    {
+        var option = StudentSkillEffectResolver.ResolveExOption(student, exOptionId);
+        return option?.Cost ?? student.ExCost;
+    }
 
     private static int ParseIntOrFallback(string? text, int fallback) =>
         int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var value) ? value : fallback;
@@ -4356,6 +4755,17 @@ public sealed class MissionPageViewModel : ViewModelBase
                 };
             }
         }
+
+        for (var index = 0; index < _plan.StudentMechanicTriggers.Count; index++)
+        {
+            if (string.IsNullOrWhiteSpace(_plan.StudentMechanicTriggers[index].Id))
+            {
+                _plan.StudentMechanicTriggers[index] = _plan.StudentMechanicTriggers[index] with
+                {
+                    Id = Guid.NewGuid().ToString("N")
+                };
+            }
+        }
     }
 
     private void CaptureSkillSnapshotForUndo()
@@ -4374,6 +4784,7 @@ public sealed class MissionPageViewModel : ViewModelBase
             _plan.CostCheckpoints.ToList(),
             _plan.DirectCostChanges.ToList(),
             _plan.StageMechanicChanges.ToList(),
+            _plan.StudentMechanicTriggers.ToList(),
             _plan.SuppressedAutomaticStageMechanicIds.ToHashSet(StringComparer.Ordinal),
             _plan.MaxCost,
             _plan.CompactStudentIds.ToHashSet(StringComparer.Ordinal),
@@ -4384,6 +4795,7 @@ public sealed class MissionPageViewModel : ViewModelBase
             _selectedTimelineSkillId,
             _selectedTimelineEventId,
             _selectedStageMechanicChangeId,
+            _selectedStudentMechanicTriggerId,
             _selectedCostCheckpointId,
             _selectedDirectCostChangeId);
 
@@ -4401,6 +4813,10 @@ public sealed class MissionPageViewModel : ViewModelBase
                                          _plan.StageMechanicChanges.Any(item => item.Id == selection.StageMechanicChangeId)
             ? selection.StageMechanicChangeId
             : null;
+        _selectedStudentMechanicTriggerId = !string.IsNullOrWhiteSpace(selection.StudentMechanicTriggerId) &&
+                                            _plan.StudentMechanicTriggers.Any(item => item.Id == selection.StudentMechanicTriggerId)
+            ? selection.StudentMechanicTriggerId
+            : null;
         _selectedCostCheckpointId = !string.IsNullOrWhiteSpace(selection.CostCheckpointId) &&
                                     _plan.CostCheckpoints.Any(item => item.Id == selection.CostCheckpointId)
             ? selection.CostCheckpointId
@@ -4413,6 +4829,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         if (_selectedTimelineSkillId is null &&
             _selectedTimelineEventId is null &&
             _selectedStageMechanicChangeId is null &&
+            _selectedStudentMechanicTriggerId is null &&
             _selectedCostCheckpointId is null &&
             _selectedDirectCostChangeId is null)
         {
@@ -4430,17 +4847,73 @@ public sealed class MissionPageViewModel : ViewModelBase
     }
 
     private bool SnapshotMatchesCurrentPlan(TimelineEditSnapshot snapshot) =>
-        snapshot.SkillCasts.SequenceEqual(_plan.SkillCasts) &&
+        SkillCastListsEqual(snapshot.SkillCasts, _plan.SkillCasts) &&
         snapshot.Events.SequenceEqual(_plan.Events) &&
         snapshot.Students.SequenceEqual(_plan.Students) &&
         snapshot.OtherUnits.SequenceEqual(_plan.OtherUnits) &&
         snapshot.CostCheckpoints.SequenceEqual(_plan.CostCheckpoints) &&
         snapshot.DirectCostChanges.SequenceEqual(_plan.DirectCostChanges) &&
         snapshot.StageMechanicChanges.SequenceEqual(_plan.StageMechanicChanges) &&
+        snapshot.StudentMechanicTriggers.SequenceEqual(_plan.StudentMechanicTriggers) &&
         snapshot.SuppressedAutomaticStageMechanicIds.SetEquals(_plan.SuppressedAutomaticStageMechanicIds) &&
         Math.Abs(snapshot.MaxCost - _plan.MaxCost) < 0.0001 &&
         snapshot.CompactStudentIds.SetEquals(_plan.CompactStudentIds) &&
         snapshot.InitialCardOrderStudentIds.SequenceEqual(_plan.InitialCardOrderStudentIds);
+
+    private static bool SkillCastListsEqual(IReadOnlyList<SkillCast> left, IReadOnlyList<SkillCast> right)
+    {
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < left.Count; index++)
+        {
+            if (!SkillCastEquals(left[index], right[index]))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool SkillCastEquals(SkillCast left, SkillCast right) =>
+        left.StudentId == right.StudentId &&
+        left.Kind == right.Kind &&
+        left.CastTime == right.CastTime &&
+        left.Target == right.Target &&
+        left.CostOverride == right.CostOverride &&
+        left.EffectKind == right.EffectKind &&
+        left.Note == right.Note &&
+        left.Id == right.Id &&
+        left.ExOptionId == right.ExOptionId &&
+        left.IsCopiedCard == right.IsCopiedCard &&
+        left.IsCostManualOverride == right.IsCostManualOverride &&
+        UnitRefListsEqual(left.EffectTargets, right.EffectTargets);
+
+    private static bool UnitRefListsEqual(IReadOnlyList<UnitRef>? left, IReadOnlyList<UnitRef>? right)
+    {
+        if (left is null || right is null)
+        {
+            return left is null && right is null;
+        }
+
+        if (left.Count != right.Count)
+        {
+            return false;
+        }
+
+        for (var index = 0; index < left.Count; index++)
+        {
+            if (left[index] != right[index])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
 
     private void RestoreTimelineEditSnapshot(TimelineEditSnapshot snapshot)
     {
@@ -4459,6 +4932,8 @@ public sealed class MissionPageViewModel : ViewModelBase
         _plan.DirectCostChanges.AddRange(snapshot.DirectCostChanges);
         _plan.StageMechanicChanges.Clear();
         _plan.StageMechanicChanges.AddRange(snapshot.StageMechanicChanges);
+        _plan.StudentMechanicTriggers.Clear();
+        _plan.StudentMechanicTriggers.AddRange(snapshot.StudentMechanicTriggers);
         _plan.SuppressedAutomaticStageMechanicIds.Clear();
         foreach (var id in snapshot.SuppressedAutomaticStageMechanicIds)
         {
@@ -4482,6 +4957,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         RebuildInitialCardOrderStudents();
         RebuildTargetOptions(selectDefault: studentListChanged);
         RebuildStageMechanicChoices();
+        RebuildStudentMechanicTriggerChoices();
         ClearTimelineSelection();
         RefreshComputedViews();
         OnPropertyChanged(nameof(IsUnrestrictedBattle));
@@ -4520,6 +4996,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         List<CostCheckpoint> CostCheckpoints,
         List<DirectCostChange> DirectCostChanges,
         List<StageMechanicChangePoint> StageMechanicChanges,
+        List<StudentMechanicTriggerPoint> StudentMechanicTriggers,
         HashSet<string> SuppressedAutomaticStageMechanicIds,
         double MaxCost,
         HashSet<string> CompactStudentIds,
@@ -4529,6 +5006,7 @@ public sealed class MissionPageViewModel : ViewModelBase
         string? SkillId,
         string? EventId,
         string? StageMechanicChangeId,
+        string? StudentMechanicTriggerId,
         string? CostCheckpointId,
         string? DirectCostChangeId);
 }
@@ -4540,6 +5018,7 @@ public enum TimelineSelectionKind
     Normal,
     Event,
     StageMechanic,
+    StudentMechanic,
     RecoveryRate,
     DirectCostChange
 }
@@ -4601,6 +5080,31 @@ public enum StageMechanicTargetScope
 {
     None,
     Students
+}
+
+public sealed class StudentMechanicTriggerChoiceViewModel
+{
+    public StudentMechanicTriggerChoiceViewModel(ExCostManualTriggerDefinition definition)
+    {
+        StudentId = definition.StudentId;
+        StudentName = definition.StudentName;
+        RuleId = definition.RuleId;
+        MechanismName = definition.DisplayName;
+    }
+
+    public string StudentId { get; }
+
+    public string StudentName { get; }
+
+    public string RuleId { get; }
+
+    public string MechanismName { get; }
+
+    public string Key => $"{StudentId}:{RuleId}";
+
+    public string DisplayName => $"{StudentName}-{MechanismName}";
+
+    public override string ToString() => DisplayName;
 }
 
 public sealed record TextAxisImportSettings(string ApiKey, string AppVersion = "");

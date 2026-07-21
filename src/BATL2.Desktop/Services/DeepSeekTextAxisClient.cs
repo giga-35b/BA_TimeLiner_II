@@ -190,6 +190,7 @@ public sealed class DeepSeekTextAxisClient
             file_name = student.FileName,
             position = StudentMetadataLabels.ToLabel(student.Position),
             role = StudentMetadataLabels.ToLabel(student.Role),
+            llm_hint = string.IsNullOrWhiteSpace(student.LlmHint) ? null : student.LlmHint.Trim(),
             ex_default_target = StudentMetadataLabels.ToLabel(student.ExDefaultTarget),
             ns_default_target = StudentMetadataLabels.ToLabel(student.NormalDefaultTarget),
             ex_cost = student.ExCost,

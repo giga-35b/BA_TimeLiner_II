@@ -21,6 +21,7 @@ public static class TimelineViewModelFactory
             $"students={plan.Students.Count}; skills={plan.SkillCasts.Count}; events={plan.Events.Count}; " +
             $"otherUnits={plan.OtherUnits.Count}; showOtherUnits={showOtherUnits}");
         var studentsById = plan.Students.ToDictionary(student => student.Id);
+        var unitDisplayNames = BuildUnitDisplayNames(plan);
         DiagnosticLog.Write("TimelineViewModelFactory: DerivedTimelineCalculator.Calculate");
         var derived = new DerivedTimelineCalculator().Calculate(plan);
         DiagnosticLog.Write($"TimelineViewModelFactory: derived intervals={derived.Intervals.Count}");
@@ -32,7 +33,12 @@ public static class TimelineViewModelFactory
 
         var eventBars = derived.Intervals
             .Where(interval => interval.Kind == DerivedIntervalKind.Event)
-            .Select(interval => CreateDerivedBar(interval, studentsById, plan.CompactStudentIds, durationSeconds))
+            .Select(interval => CreateDerivedBar(
+                interval,
+                studentsById,
+                unitDisplayNames,
+                plan.CompactStudentIds,
+                durationSeconds))
             .ToArray();
         lanes.Add(new TimelineLaneViewModel(
             "Events", eventBars, "events", "Events", string.Empty, null, false, false));
@@ -42,13 +48,29 @@ public static class TimelineViewModelFactory
 
         if (plan.MainEnemy is { } mainEnemy)
         {
-            AddEnemyLanes(lanes, mainEnemy, UnitKind.MainEnemy, derived, studentsById, plan.CompactStudentIds, durationSeconds);
+            AddEnemyLanes(
+                lanes,
+                mainEnemy,
+                UnitKind.MainEnemy,
+                derived,
+                studentsById,
+                unitDisplayNames,
+                plan.CompactStudentIds,
+                durationSeconds);
         }
 
         foreach (var otherUnit in (showOtherUnits ? plan.OtherUnits : [])
                      .Where(unit => !string.IsNullOrWhiteSpace(unit.Id) || !string.IsNullOrWhiteSpace(unit.DisplayName)))
         {
-            AddEnemyLanes(lanes, otherUnit, UnitKind.OtherUnit, derived, studentsById, plan.CompactStudentIds, durationSeconds);
+            AddEnemyLanes(
+                lanes,
+                otherUnit,
+                UnitKind.OtherUnit,
+                derived,
+                studentsById,
+                unitDisplayNames,
+                plan.CompactStudentIds,
+                durationSeconds);
         }
 
         foreach (var student in plan.Students)
@@ -66,7 +88,9 @@ public static class TimelineViewModelFactory
                     durationSeconds,
                     CreateExLabel(skill, exOptions),
                     exOptions,
-                    costResult.ResolvedSkillCosts))
+                    costResult.ResolvedSkillCosts,
+                    costResult.ResolvedSkillCostDetails,
+                    unitDisplayNames))
                 .ToArray();
             var normalBars = plan.SkillCasts
                 .Where(skill => skill.StudentId == student.Id && skill.Kind == SkillKind.Normal)
@@ -75,15 +99,18 @@ public static class TimelineViewModelFactory
                     skill,
                     studentsById,
                     durationSeconds,
-                    resolvedSkillCosts: costResult.ResolvedSkillCosts))
+                    resolvedSkillCosts: costResult.ResolvedSkillCosts,
+                    resolvedSkillCostDetails: costResult.ResolvedSkillCostDetails,
+                    unitDisplayNames: unitDisplayNames))
                 .ToArray();
+            var studentMechanicBars = CreateStudentMechanicBars(plan, student, durationSeconds);
             var buffIntervals = derived.Intervals
                 .Where(interval =>
                     interval.Kind == DerivedIntervalKind.Buff &&
                     interval.Target.Kind == UnitKind.Student &&
                     (interval.Target.Id == student.Id || interval.Target.Id == student.DisplayName))
                 .ToArray();
-            var buffBars = CreateBuffBars(buffIntervals, studentsById, plan.CompactStudentIds, durationSeconds);
+            var buffBars = CreateBuffBars(buffIntervals, studentsById, unitDisplayNames, plan.CompactStudentIds, durationSeconds);
             var isCompact = plan.CompactStudentIds.Contains(student.Id);
             var icon = LoadIcon(student.ImagePath);
             var studentColor = StudentColor(student);
@@ -96,6 +123,12 @@ public static class TimelineViewModelFactory
                 lanes.Add(new TimelineLaneViewModel(
                     $"{student.DisplayName} NS", normalBars, student.Id, student.DisplayName, "NS", icon, false, true,
                     CreateStudentTooltip(student), studentColor));
+                if (studentMechanicBars.Length > 0)
+                {
+                    lanes.Add(new TimelineLaneViewModel(
+                        $"{student.DisplayName} Mechanic", studentMechanicBars, student.Id, student.DisplayName, "机制", icon, false, true,
+                        CreateStudentTooltip(student), studentColor));
+                }
                 lanes.Add(new TimelineLaneViewModel(
                     $"{student.DisplayName} Buff", buffBars, student.Id, student.DisplayName, "Buff", icon, false, true,
                     CreateStudentTooltip(student), studentColor));
@@ -161,6 +194,40 @@ public static class TimelineViewModelFactory
 
     private static string DisplaySource(string? source) =>
         string.IsNullOrWhiteSpace(source) ? "未标注来源" : source;
+
+    private static IReadOnlyDictionary<string, string> BuildUnitDisplayNames(MissionPlan plan)
+    {
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var student in plan.Students)
+        {
+            AddUnitDisplayName(names, student.Id, student.DisplayName);
+            AddUnitDisplayName(names, student.DisplayName, student.DisplayName);
+        }
+
+        if (plan.MainEnemy is { } mainEnemy)
+        {
+            AddUnitDisplayName(names, mainEnemy.Id, mainEnemy.DisplayName);
+            AddUnitDisplayName(names, mainEnemy.DisplayName, mainEnemy.DisplayName);
+        }
+
+        foreach (var unit in plan.OtherUnits)
+        {
+            AddUnitDisplayName(names, unit.Id, unit.DisplayName);
+            AddUnitDisplayName(names, unit.DisplayName, unit.DisplayName);
+        }
+
+        return names;
+    }
+
+    private static void AddUnitDisplayName(IDictionary<string, string> names, string? id, string? displayName)
+    {
+        if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(displayName))
+        {
+            return;
+        }
+
+        names[id.Trim()] = displayName.Trim();
+    }
 
     private static void AddStageMechanicLanes(
         ICollection<TimelineLaneViewModel> lanes,
@@ -250,6 +317,50 @@ public static class TimelineViewModelFactory
             IsStageMechanic: true);
     }
 
+    private static TimelineBarViewModel[] CreateStudentMechanicBars(
+        MissionPlan plan,
+        StudentSnapshot student,
+        double durationSeconds)
+    {
+        var manualByKey = plan.StudentMechanicTriggers
+            .Where(trigger => string.Equals(trigger.StudentId, student.Id, StringComparison.Ordinal))
+            .ToDictionary(
+                trigger => $"{trigger.StudentId}:{trigger.RuleId}:{trigger.Time.Value}",
+                trigger => trigger,
+                StringComparer.Ordinal);
+
+        return ExCostChangeRuntime.GetTriggerMarkers(plan)
+            .Where(marker => string.Equals(marker.StudentId, student.Id, StringComparison.Ordinal))
+            .OrderBy(marker => marker.Tick)
+            .Select(marker =>
+            {
+                var second = marker.Tick / (double)TimeTick.TicksPerSecond;
+                var sourceText = marker.IsManual ? "手动配置" : "自动推导";
+                var details =
+                    $"{marker.StudentName}-{marker.DisplayName}\n" +
+                    $"时间：{FormatCountdown(durationSeconds, second)}\n" +
+                    $"来源：{sourceText}" +
+                    (marker.IsOverridden ? "\n状态：已被手动配置覆盖" : string.Empty);
+                var key = $"{marker.StudentId}:{marker.RuleId}:{marker.Tick}";
+                manualByKey.TryGetValue(key, out var trigger);
+                if (!string.IsNullOrWhiteSpace(trigger?.Note))
+                {
+                    details += $"\n备注：{trigger.Note}";
+                }
+
+                return new TimelineBarViewModel(
+                    second,
+                    second,
+                    marker.DisplayName,
+                    TimelineBarKind.StudentMechanic,
+                    details,
+                    SourceStudentMechanicTriggerId: trigger?.Id,
+                    IsStudentMechanicManual: marker.IsManual,
+                    IsStudentMechanicOverridden: marker.IsOverridden);
+            })
+            .ToArray();
+    }
+
     private static string DisplayMechanismName(StageMechanicRule? rule, string fallback = "机制")
     {
         if (string.Equals(fallback, StageMechanicsCodec.SendOff, StringComparison.Ordinal))
@@ -268,6 +379,7 @@ public static class TimelineViewModelFactory
         UnitKind unitKind,
         DerivedTimeline derived,
         IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        IReadOnlyDictionary<string, string> unitDisplayNames,
         IReadOnlySet<string> compactStudentIds,
         double durationSeconds)
     {
@@ -279,11 +391,12 @@ public static class TimelineViewModelFactory
         var buffBars = CreateBuffBars(
             intervals.Where(interval => interval.Kind == DerivedIntervalKind.Buff),
             studentsById,
+            unitDisplayNames,
             compactStudentIds,
             durationSeconds);
         var damageBars = intervals
             .Where(interval => interval.Kind is DerivedIntervalKind.Damage or DerivedIntervalKind.Hit)
-            .Select(interval => CreateDerivedBar(interval, studentsById, compactStudentIds, durationSeconds))
+            .Select(interval => CreateDerivedBar(interval, studentsById, unitDisplayNames, compactStudentIds, durationSeconds))
             .ToArray();
         var groupKey = $"enemy:{unitKind}:{enemy.Id}";
 
@@ -313,7 +426,9 @@ public static class TimelineViewModelFactory
         double durationSeconds,
         string? labelOverride = null,
         IReadOnlyList<StudentExOption>? exOptions = null,
-        IReadOnlyDictionary<string, int>? resolvedSkillCosts = null)
+        IReadOnlyDictionary<string, int>? resolvedSkillCosts = null,
+        IReadOnlyDictionary<string, StudentExCostMechanicResolver.CostResolution>? resolvedSkillCostDetails = null,
+        IReadOnlyDictionary<string, string>? unitDisplayNames = null)
     {
         var student = studentsById[skill.StudentId];
         var exOption = skill.Kind == SkillKind.Ex
@@ -322,15 +437,18 @@ public static class TimelineViewModelFactory
         var releaseTime = skill.CastTime.TotalSeconds;
         var label = labelOverride ?? (skill.Kind == SkillKind.Ex ? "EX" : "NS");
         var kindName = skill.Kind == SkillKind.Ex ? "EX" : "NS";
-        var baseCost = skill.Kind == SkillKind.Ex ? skill.CostOverride ?? student.ExCost : 0;
+        var baseCost = skill.Kind == SkillKind.Ex ? skill.ResolveTemplateCost(student) : 0;
         var actualCost = skill.Kind == SkillKind.Ex &&
                          !string.IsNullOrWhiteSpace(skill.Id) &&
                          resolvedSkillCosts?.TryGetValue(skill.Id, out var resolvedCost) == true
             ? resolvedCost
-            : baseCost;
-        var cost = actualCost == baseCost
-            ? actualCost.ToString()
-            : $"{actualCost} (\u57FA\u7840 {baseCost} + \u989D\u5916 {actualCost - baseCost})";
+            : skill.ResolveCost(student);
+        var resolution = skill.Kind == SkillKind.Ex &&
+                         !string.IsNullOrWhiteSpace(skill.Id) &&
+                         resolvedSkillCostDetails?.TryGetValue(skill.Id, out var resolvedDetails) == true
+            ? resolvedDetails
+            : null;
+        var cost = FormatCostDetails(skill, student, actualCost, resolution);
         var effects = StudentSkillEffectResolver.Resolve(student, skill);
         var effectDetails = effects.Count == 1
             ? $"生效倒计时：{FormatCountdown(durationSeconds, releaseTime + effects[0].PreCast.TotalSeconds)} - " +
@@ -359,15 +477,121 @@ public static class TimelineViewModelFactory
             releaseTime,
             label,
             skill.Kind == SkillKind.Ex ? TimelineBarKind.Ex : TimelineBarKind.Normal,
-            details,
+            BuildSkillDetails(skill, student, kindName, durationSeconds, releaseTime, effects, cost, studentsById, unitDisplayNames),
             SourceSkillId: skill.Id,
             FillColor: StudentColor(student));
+    }
+
+    private static string BuildSkillDetails(
+        SkillCast skill,
+        StudentSnapshot student,
+        string kindName,
+        double durationSeconds,
+        double releaseTime,
+        IReadOnlyList<ResolvedStudentSkillEffect> effects,
+        string cost,
+        IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        IReadOnlyDictionary<string, string>? unitDisplayNames)
+    {
+        var effectDetails = effects.Count == 1
+            ? $"生效：{FormatCountdown(durationSeconds, releaseTime + effects[0].PreCast.TotalSeconds)} - " +
+              $"{FormatCountdown(durationSeconds, releaseTime + effects[0].PreCast.TotalSeconds + effects[0].Duration.TotalSeconds)}"
+            : string.Join(
+                "\n",
+                effects.Select((effect, index) =>
+                {
+                    var effectStart = releaseTime + effect.PreCast.TotalSeconds;
+                    var effectEnd = effectStart + effect.Duration.TotalSeconds;
+                    var effectTarget = skill.EffectTargets is { Count: > 0 } targets && index < targets.Count
+                        ? targets[index]
+                        : skill.Target;
+                    return $"效果 {index + 1} · {effect.EffectKind}：{FormatCountdown(durationSeconds, effectStart)} - {FormatCountdown(durationSeconds, effectEnd)} · 目标：{FormatUnitRef(effectTarget, studentsById, unitDisplayNames)}";
+                }));
+
+        return
+            $"{student.DisplayName} · {kindName}\n" +
+            $"释放：{FormatCountdown(durationSeconds, releaseTime)}\n" +
+            $"{effectDetails}\n" +
+            $"费用：{cost}\n" +
+            (effects.Count == 1 ? $"目标：{FormatUnitRef(skill.Target, studentsById, unitDisplayNames)}" : "目标：见各效果") +
+            (string.IsNullOrWhiteSpace(skill.Note) ? string.Empty : $"\n备注：{skill.Note}");
     }
 
     private static IReadOnlyList<StudentExOption> GetExOptions(StudentSnapshot student)
     {
         var options = StudentSkillEffectResolver.GetExOptions(student);
         return options.Count > 1 ? options : [];
+    }
+
+    private static string FormatCostDetails(
+        SkillCast skill,
+        StudentSnapshot student,
+        int actualCost,
+        StudentExCostMechanicResolver.CostResolution? resolution)
+    {
+        if (skill.Kind != SkillKind.Ex)
+        {
+            return "0";
+        }
+
+        if (resolution is null || !resolution.HasMechanicDetails)
+        {
+            return actualCost.ToString();
+        }
+
+        if (resolution.IsManualOverride)
+        {
+            return $"{resolution.FinalCost}（用户费用超控）";
+        }
+
+        var parts = new List<string> { $"基础 {resolution.TemplateCost}" };
+        if (resolution.ExCostChange is { } change)
+        {
+            var label = change.EffectKind switch
+            {
+                ExCostChangeEffectKind.MinusOneNextEx => "-1",
+                ExCostChangeEffectKind.HalfCostNextEx => "减半",
+                _ => "费用变更"
+            };
+            parts.Add($"{label} → {change.ChangedCost}");
+        }
+
+        if (resolution.CopiedCardDiscountApplied)
+        {
+            parts.Add($"复制牌 -1 → {resolution.CostAfterCopiedCard}");
+        }
+
+        if (resolution.MaxExtraCost > 0)
+        {
+            parts.Add(resolution.ExtraCost > 0
+                ? $"额外消耗 +{resolution.ExtraCost} → {resolution.FinalCost}"
+                : $"可额外消耗 0/{resolution.MaxExtraCost}");
+        }
+
+        return $"{resolution.FinalCost}（{string.Join("；", parts)}）";
+    }
+
+    private static string FormatUnitRef(
+        UnitRef target,
+        IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        IReadOnlyDictionary<string, string>? unitDisplayNames = null)
+    {
+        return target.Kind switch
+        {
+            UnitKind.Student when studentsById.TryGetValue(target.Id, out var student) => student.DisplayName,
+            UnitKind.Student when unitDisplayNames?.TryGetValue(target.Id, out var studentName) == true => studentName,
+            UnitKind.Student => target.Id,
+            UnitKind.MainEnemy when unitDisplayNames?.TryGetValue(target.Id, out var mainEnemyName) == true => mainEnemyName,
+            UnitKind.MainEnemy => "主敌人",
+            UnitKind.OtherUnit when unitDisplayNames?.TryGetValue(target.Id, out var otherUnitName) == true => otherUnitName,
+            UnitKind.OtherUnit => string.IsNullOrWhiteSpace(target.Id) ? "其他单位" : target.Id,
+            UnitKind.AllAllies => "全体我方",
+            UnitKind.AllAlliesExceptSelf => "除自身外全体我方",
+            UnitKind.AllFrontAllies => "全体我方前排",
+            UnitKind.AllBackAllies => "全体我方后排",
+            UnitKind.AllFrontAlliesExceptSelf => "除自身外全体前排",
+            _ => target.ToString()
+        };
     }
 
     private static string CreateExLabel(SkillCast skill, IReadOnlyList<StudentExOption> options)
@@ -385,6 +609,7 @@ public static class TimelineViewModelFactory
     private static TimelineBarViewModel CreateDerivedBar(
         DerivedTimelineInterval interval,
         IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        IReadOnlyDictionary<string, string> unitDisplayNames,
         IReadOnlySet<string> compactStudentIds,
         double durationSeconds)
     {
@@ -402,7 +627,7 @@ public static class TimelineViewModelFactory
             $"起始倒计时：{FormatCountdown(durationSeconds, interval.StartTime.TotalSeconds)}\n" +
             $"结束倒计时：{FormatCountdown(durationSeconds, interval.EndTime.TotalSeconds)}\n" +
             $"来源：{interval.SourceDisplayName}\n" +
-            $"目标：{interval.Target.Kind} / {interval.Target.Id}" +
+            $"目标：{FormatUnitRef(interval.Target, studentsById, unitDisplayNames)}" +
             (string.IsNullOrWhiteSpace(interval.Note) ? string.Empty : $"\n备注：{interval.Note}");
 
         return new TimelineBarViewModel(
@@ -435,6 +660,7 @@ public static class TimelineViewModelFactory
     private static TimelineBarViewModel[] CreateBuffBars(
         IEnumerable<DerivedTimelineInterval> intervals,
         IReadOnlyDictionary<string, StudentSnapshot> studentsById,
+        IReadOnlyDictionary<string, string> unitDisplayNames,
         IReadOnlySet<string> compactStudentIds,
         double durationSeconds)
     {
@@ -454,7 +680,7 @@ public static class TimelineViewModelFactory
                 trackByKey[key] = trackIndex;
             }
 
-            return CreateDerivedBar(interval, studentsById, compactStudentIds, durationSeconds) with { SubTrackIndex = trackIndex };
+            return CreateDerivedBar(interval, studentsById, unitDisplayNames, compactStudentIds, durationSeconds) with { SubTrackIndex = trackIndex };
         }).ToArray();
     }
 
@@ -476,6 +702,10 @@ public static class TimelineViewModelFactory
             $"EX 前摇 {FormatSeconds(student.ExPreCast.TotalSeconds)} · 持续 {FormatSeconds(student.ExDuration.TotalSeconds)}\n" +
             $"NS：{student.NormalType} · CD {FormatSeconds(student.NormalCooldown.TotalSeconds)}\n" +
             $"NS 前摇 {FormatSeconds(student.NormalPreCast.TotalSeconds)} · 持续 {FormatSeconds(student.NormalDuration.TotalSeconds)}";
+        if (student.HasS2BuffDurationBonus)
+        {
+            baseText += $"\ns2 buff持续力：{(student.ApplyS2BuffDurationBonus ? "已应用" : "未应用")}";
+        }
         var mechanicText = StudentCostMechanicInterpreter.Describe(student.MechanicsJson);
         return string.IsNullOrWhiteSpace(mechanicText) ? baseText : $"{baseText}\n{mechanicText}";
     }

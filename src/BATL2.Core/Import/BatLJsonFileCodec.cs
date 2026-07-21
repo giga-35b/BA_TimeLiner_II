@@ -209,6 +209,9 @@ public sealed class BatLJsonFileCodec
         [JsonPropertyName("stage_mechanic_changes")]
         public List<StageMechanicChangeJsonDto> StageMechanicChanges { get; init; } = [];
 
+        [JsonPropertyName("student_mechanic_triggers")]
+        public List<StudentMechanicTriggerJsonDto> StudentMechanicTriggers { get; init; } = [];
+
         [JsonPropertyName("suppressed_automatic_stage_mechanic_ids")]
         public List<string> SuppressedAutomaticStageMechanicIds { get; init; } = [];
 
@@ -226,6 +229,7 @@ public sealed class BatLJsonFileCodec
             CostCheckpoints = mission.CostCheckpoints.Select(CostCheckpointJsonDto.FromDomain).ToList(),
             DirectCostChanges = mission.DirectCostChanges.Select(DirectCostChangeJsonDto.FromDomain).ToList(),
             StageMechanicChanges = mission.StageMechanicChanges.Select(StageMechanicChangeJsonDto.FromDomain).ToList(),
+            StudentMechanicTriggers = mission.StudentMechanicTriggers.Select(StudentMechanicTriggerJsonDto.FromDomain).ToList(),
             SuppressedAutomaticStageMechanicIds = mission.SuppressedAutomaticStageMechanicIds.ToList()
         };
 
@@ -276,6 +280,7 @@ public sealed class BatLJsonFileCodec
             mission.CostCheckpoints.AddRange(CostCheckpoints.Select(item => item.ToDomain()));
             mission.DirectCostChanges.AddRange(DirectCostChanges.Select(item => item.ToDomain()));
             mission.StageMechanicChanges.AddRange(StageMechanicChanges.Select(item => item.ToDomain()));
+            mission.StudentMechanicTriggers.AddRange(StudentMechanicTriggers.Select(item => item.ToDomain()));
             foreach (var id in SuppressedAutomaticStageMechanicIds.Where(item => !string.IsNullOrWhiteSpace(item)))
             {
                 mission.SuppressedAutomaticStageMechanicIds.Add(id);
@@ -347,7 +352,8 @@ public sealed class BatLJsonFileCodec
         string Id,
         string ExOptionId,
         IReadOnlyList<UnitRef>? EffectTargets,
-        bool? IsCopiedCard = null)
+        bool? IsCopiedCard = null,
+        bool? IsCostManualOverride = null)
     {
         public static SkillCastJsonDto FromDomain(SkillCast cast) => new(
             cast.StudentId,
@@ -360,7 +366,8 @@ public sealed class BatLJsonFileCodec
             cast.Id,
             cast.ExOptionId,
             cast.EffectTargets,
-            cast.IsCopiedCard);
+            cast.IsCopiedCard,
+            cast.Kind == SkillKind.Ex ? cast.IsCostManualOverride : null);
 
         public SkillCast ToDomain() => new(
             StudentId,
@@ -373,7 +380,8 @@ public sealed class BatLJsonFileCodec
             Id,
             ExOptionId,
             EffectTargets,
-            IsCopiedCard);
+            IsCopiedCard,
+            IsCostManualOverride ?? CostOverride.HasValue);
     }
 
     private sealed record MissionEventJsonDto(double StartSeconds, double EndSeconds, string Note, string Id)
@@ -466,5 +474,27 @@ public sealed class BatLJsonFileCodec
         {
             Target = Target
         };
+    }
+
+    private sealed record StudentMechanicTriggerJsonDto(
+        string StudentId,
+        string RuleId,
+        double TimeSeconds,
+        string Id,
+        string Note)
+    {
+        public static StudentMechanicTriggerJsonDto FromDomain(StudentMechanicTriggerPoint item) => new(
+            item.StudentId,
+            item.RuleId,
+            item.Time.TotalSeconds,
+            item.Id,
+            item.Note);
+
+        public StudentMechanicTriggerPoint ToDomain() => new(
+            StudentId,
+            RuleId,
+            TimeTick.FromSeconds(Math.Max(0, TimeSeconds)),
+            Id,
+            Note);
     }
 }

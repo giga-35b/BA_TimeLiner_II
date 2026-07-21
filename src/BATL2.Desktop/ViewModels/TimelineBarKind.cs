@@ -8,5 +8,6 @@ public enum TimelineBarKind
     Damage,
     Hit,
     Event,
-    StageMechanic
+    StageMechanic,
+    StudentMechanic
 }

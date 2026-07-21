@@ -6,24 +6,113 @@ public static class StudentExCostMechanicResolver
 {
     private const double Epsilon = 0.000001;
 
+    public sealed record CostResolution(
+        int TemplateCost,
+        int CostAfterExCostChange,
+        int CostAfterCopiedCard,
+        int ExtraCost,
+        int FinalCost,
+        bool IsManualOverride,
+        int? ManualCost,
+        bool CopiedCardDiscountApplied,
+        ExCostChangeApplication? ExCostChange,
+        int MaxExtraCost,
+        double CostOverloadLimit)
+    {
+        public bool HasMechanicDetails =>
+            IsManualOverride ||
+            ExCostChange is not null ||
+            CopiedCardDiscountApplied ||
+            ExtraCost > 0 ||
+            MaxExtraCost > 0;
+    }
+
     public static int ResolveActualCost(
         MissionPlan plan,
         StudentSnapshot student,
         SkillCast cast,
         double currentGlobalCost,
-        int tick)
+        int tick,
+        ExCostChangeRuntime? exCostChanges = null,
+        bool copiedCardDiscountAllowed = true)
     {
-        var baseCost = cast.ResolveCost(student);
+        return ResolveCost(plan, student, cast, currentGlobalCost, tick, exCostChanges, copiedCardDiscountAllowed).FinalCost;
+    }
+
+    public static CostResolution ResolveCost(
+        MissionPlan plan,
+        StudentSnapshot student,
+        SkillCast cast,
+        double currentGlobalCost,
+        int tick,
+        ExCostChangeRuntime? exCostChanges = null,
+        bool copiedCardDiscountAllowed = true)
+    {
+        if (cast.Kind != SkillKind.Ex)
+        {
+            return new CostResolution(0, 0, 0, 0, 0, false, null, false, null, 0, 0);
+        }
+
+        var templateCost = cast.ResolveTemplateCost(student);
+
+        if (cast.IsCostManualOverride && cast.CostOverride is { } manualCost)
+        {
+            var finalManualCost = Math.Max(0, manualCost);
+            return new CostResolution(
+                templateCost,
+                templateCost,
+                templateCost,
+                0,
+                finalManualCost,
+                true,
+                finalManualCost,
+                false,
+                null,
+                0,
+                GetCostOverloadLimit(plan, student, tick));
+        }
+
+        var exCostChange = exCostChanges?.ApplyCostChangeDetailed(student.Id, templateCost);
+        var costAfterChange = exCostChange?.ChangedCost ?? templateCost;
+        var copiedDiscountApplied = cast.IsCopiedCard == true && copiedCardDiscountAllowed;
+        var costAfterCopiedCard = costAfterChange;
+        if (copiedDiscountApplied)
+        {
+            costAfterCopiedCard = Math.Max(0, costAfterCopiedCard - 1);
+        }
+
         if (cast.Kind != SkillKind.Ex ||
             !TryGetVariableExtraCostLimit(student, cast, out var maxExtraCost))
         {
-            return baseCost;
+            return new CostResolution(
+                templateCost,
+                costAfterChange,
+                costAfterCopiedCard,
+                0,
+                costAfterCopiedCard,
+                false,
+                null,
+                copiedDiscountApplied,
+                exCostChange,
+                0,
+                GetCostOverloadLimit(plan, student, tick));
         }
 
         var overload = GetCostOverloadLimit(plan, student, tick);
         var spendableIntegerCost = (int)Math.Floor(currentGlobalCost + overload + Epsilon);
-        var extraCost = Math.Clamp(spendableIntegerCost - baseCost, 0, maxExtraCost);
-        return baseCost + extraCost;
+        var extraCost = Math.Clamp(spendableIntegerCost - costAfterCopiedCard, 0, maxExtraCost);
+        return new CostResolution(
+            templateCost,
+            costAfterChange,
+            costAfterCopiedCard,
+            extraCost,
+            costAfterCopiedCard + extraCost,
+            false,
+            null,
+            copiedDiscountApplied,
+            exCostChange,
+            maxExtraCost,
+            overload);
     }
 
     public static double GetCostOverloadLimit(MissionPlan plan, StudentSnapshot student, int tick)

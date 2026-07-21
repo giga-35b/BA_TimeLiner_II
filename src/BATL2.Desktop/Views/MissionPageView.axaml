@@ -21,7 +21,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="4"
                             IsVisible="{Binding SelectedTimelineUsesStandaloneTimeRow}">
                     <TextBlock Classes="label" Text="时间"/>
-                    <TextBox Width="80"
+                    <TextBox Width="90"
                              Tag="selected-time"
                              Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
                              TextChanged="OnClockTextChanged"
@@ -30,21 +30,36 @@
                 <StackPanel Orientation="Horizontal" Spacing="4"
                             IsVisible="{Binding SelectedTimelineHasValueWithoutExOption}">
                     <TextBlock Classes="label" Text="时间"/>
-                    <TextBox Width="80"
+                    <TextBox Width="90"
                              Tag="selected-time"
                              Text="{Binding SelectedTimelineTimeText, Mode=TwoWay}"
                              TextChanged="OnClockTextChanged"
                              LostFocus="OnSelectedTimelineClockLostFocus"/>
-                    <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}" Margin="8,0,0,0"/>
-                    <TextBox Width="48"
+                    <TextBlock Classes="label" Text="费用" Margin="4,0,0,0"/>
+                    <TextBox Width="32"
                              Tag="selected-value"
                              Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"
-                             LostFocus="OnSelectedTimelineEditorLostFocus"/>
+                             GotFocus="OnSelectedTimelineCostValueFocused"
+                             LostFocus="OnSelectedTimelineEditorLostFocus"
+                             ToolTip.Tip="修改后会自动开启费用超控"/>
+                    <Button Content="{Binding SelectedTimelineCostOverrideIcon}"
+                            Foreground="{Binding SelectedTimelineCostOverrideForeground}"
+                            FontSize="14"
+                            Padding="4,0"
+                            MinHeight="22"
+                            IsVisible="{Binding SelectedTimelineShowsCostOverrideBadge}"
+                            ToolTip.Tip="点击切换费用超控"
+                            Click="OnSelectedTimelineCostOverrideToggleClick"/>
+                    <TextBlock Text="ⓘ"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding SelectedTimelineShowsCostOverrideBadge}"
+                               ToolTip.Tip="费用超控&#x0a;- 未启动时会自动实时计算该EX费用&#x0a;- 启动时会锁定为当前费用，不受时机、机制等影响"/>
                 </StackPanel>
                 <StackPanel IsVisible="{Binding SelectedTimelineHasEnd}" Spacing="4">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <TextBlock Classes="label" Text="结束"/>
-                        <TextBox Width="80"
+                        <TextBox Width="90"
                                  Text="{Binding SelectedTimelineEndTimeText, Mode=TwoWay}"
                                  Tag="selected-end"
                                  TextChanged="OnClockTextChanged"
@@ -57,7 +72,7 @@
                                Text="选择式"
                                FontSize="12"
                                IsVisible="{Binding SelectedTimelineHasExOption}"/>
-                    <ComboBox Width="120"
+                    <ComboBox Width="84"
                               IsVisible="{Binding SelectedTimelineHasExOption}"
                               ItemsSource="{Binding ExOptionChoices}"
                               SelectedItem="{Binding SelectedTimelineExOption, Mode=TwoWay}"
@@ -69,16 +84,32 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <TextBlock Classes="label" Text="{Binding SelectedTimelineValueLabel}" Margin="8,0,0,0"/>
-                    <TextBox Width="48"
+                    <TextBox Width="32"
                              Tag="selected-value"
                              Text="{Binding SelectedTimelineValueText, Mode=TwoWay}"
-                             LostFocus="OnSelectedTimelineEditorLostFocus"/>
+                             GotFocus="OnSelectedTimelineCostValueFocused"
+                             LostFocus="OnSelectedTimelineEditorLostFocus"
+                             ToolTip.Tip="修改后会自动开启费用超控"/>
+                    <Button Content="{Binding SelectedTimelineCostOverrideIcon}"
+                            Foreground="{Binding SelectedTimelineCostOverrideForeground}"
+                            FontSize="14"
+                            Padding="4,0"
+                            MinHeight="22"
+                            IsVisible="{Binding SelectedTimelineShowsCostOverrideBadge}"
+                            ToolTip.Tip="点击切换费用超控"
+                            Click="OnSelectedTimelineCostOverrideToggleClick"/>
+                    <TextBlock Text="ⓘ"
+                               FontSize="13"
+                               VerticalAlignment="Center"
+                               IsVisible="{Binding SelectedTimelineShowsCostOverrideBadge}"
+                               ToolTip.Tip="费用超控&#x0a;- 未启动时会自动实时计算该EX费用&#x0a;- 启动时会锁定为当前费用，不受时机、机制等影响"/>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="4"
                             IsVisible="{Binding SelectedTimelineHasTarget}">
                     <TextBlock Classes="label" Text="目标"/>
                     <ComboBox Width="88"
-                              ItemsSource="{Binding TargetOptions}"
+                              MaxDropDownHeight="280"
+                              ItemsSource="{Binding SelectedTimelineTargetOptions}"
                               SelectedItem="{Binding SelectedTimelineTargetOption, Mode=TwoWay}"
                               SelectionChanged="OnSelectedTimelineTargetChanged">
                         <ComboBox.ItemTemplate>
@@ -88,6 +119,7 @@
                         </ComboBox.ItemTemplate>
                     </ComboBox>
                     <CheckBox Content="复制牌"
+                              Margin="8,0,0,0"
                               IsVisible="{Binding SelectedTimelineCanUseCopiedCard}"
                               IsChecked="{Binding SelectedTimelineUseCopiedCard, Mode=TwoWay}"
                               PropertyChanged="OnSelectedTimelineEditorCheckPropertyChanged"
@@ -621,7 +653,42 @@
                                         <Button Content="普通牌序模拟"
                                                 Click="OnOpenCardOrderSimulationClick"
                                                 ToolTip.Tip="按普通 EX 牌循环规则模拟当前轴；暂不处理特殊牌序机制。"/>
+                                        <Button Content="重算EX费用"
+                                                Click="OnRecalculateExSkillCostsClick"
+                                                ToolTip.Tip="根据当前费用轴、EX费用变更、复制牌、额外消耗和费用超载重新计算所有EX费用；会覆盖手动费用锁定，可撤销。"/>
                                     </StackPanel>
+                                    <Border Classes="subsection"
+                                            IsVisible="{Binding Mission.HasStudentMechanicTriggerChoices}">
+                                        <StackPanel Spacing="8">
+                                            <TextBlock Classes="subsection-title" Text="学生特殊机制"/>
+                                            <Grid ColumnDefinitions="104,*"
+                                                  RowDefinitions="Auto,Auto,Auto"
+                                                  RowSpacing="8"
+                                                  ColumnSpacing="8">
+                                                <TextBlock Classes="label" Text="机制"/>
+                                                <ComboBox Grid.Column="1"
+                                                          ItemsSource="{Binding Mission.StudentMechanicTriggerChoices}"
+                                                          SelectedItem="{Binding Mission.SelectedStudentMechanicTriggerChoice, Mode=TwoWay}"
+                                                          IsEnabled="{Binding Mission.HasStudentMechanicTriggerChoices}"/>
+                                                <TextBlock Grid.Row="1" Classes="label" Text="触发点"/>
+                                                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Spacing="8">
+                                                    <TextBox x:Name="StudentMechanicTriggerTimeTextBox"
+                                                             Width="96"
+                                                             Tag="time:student-mechanic-trigger"
+                                                             Text="{Binding Mission.StudentMechanicTriggerTimeDisplay, Mode=OneWay}"
+                                                             TextChanged="OnTimelineNumericTextChanged"
+                                                             LostFocus="OnTimelineNumericLostFocus"/>
+                                                    <Button Content="添加"
+                                                            Click="OnAddStudentMechanicTriggerClick"
+                                                            IsEnabled="{Binding Mission.HasStudentMechanicTriggerChoices}"/>
+                                                </StackPanel>
+                                                <TextBlock Grid.Row="2" Classes="label" Text="备注"/>
+                                                <TextBox Grid.Row="2" Grid.Column="1"
+                                                         Text="{Binding Mission.StudentMechanicTriggerNote, Mode=TwoWay}"
+                                                         TextWrapping="Wrap"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
                                     <Grid ColumnDefinitions="104,*"
                                           RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto"
                                           RowSpacing="8"
@@ -706,6 +773,7 @@
                                         <TextBlock Grid.Row="5" Classes="label" Text="目标"/>
                                         <ComboBox Grid.Row="5"
                                                   Grid.Column="1"
+                                                  MaxDropDownHeight="280"
                                                   ItemsSource="{Binding Mission.TargetOptions}"
                                                   SelectedItem="{Binding Mission.SelectedTargetOption, Mode=TwoWay}">
                                             <ComboBox.ItemTemplate>

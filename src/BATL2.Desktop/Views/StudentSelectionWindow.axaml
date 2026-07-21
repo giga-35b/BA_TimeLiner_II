@@ -109,6 +109,10 @@
                                                                IsVisible="{Binding ShowSourceFileName}"
                                                                Foreground="#8FB8D0"/>
                                                     <TextBlock Text="{Binding MetadataSummary}" TextWrapping="Wrap"/>
+                                                    <TextBlock Text="{Binding S2BuffSummary}"
+                                                               IsVisible="{Binding ShowS2BuffOption}"
+                                                               TextWrapping="Wrap"
+                                                               Foreground="#8FB8D0"/>
                                                     <Border Height="1" Background="#52697A" Margin="0,2"/>
                                                     <TextBlock Text="{Binding SkillSummary}"
                                                                TextWrapping="Wrap" FontSize="12"/>
@@ -158,19 +162,28 @@
                                                                    IsVisible="{Binding ShowSourceFileName}"
                                                                    Foreground="#8FB8D0"/>
                                                         <TextBlock Text="{Binding MetadataSummary}" TextWrapping="Wrap"/>
+                                                        <TextBlock Text="{Binding S2BuffSummary}"
+                                                                   IsVisible="{Binding ShowS2BuffOption}"
+                                                                   TextWrapping="Wrap"
+                                                                   Foreground="#8FB8D0"/>
                                                         <Border Height="1" Background="#52697A" Margin="0,2"/>
                                                         <TextBlock Text="{Binding SkillSummary}"
                                                                    TextWrapping="Wrap" FontSize="12"/>
                                                     </StackPanel>
                                                 </ToolTip>
                                             </ToolTip.Tip>
-                                            <Grid ColumnDefinitions="56,*" ColumnSpacing="8">
+                                            <Grid ColumnDefinitions="56,*" RowDefinitions="Auto,Auto" ColumnSpacing="8">
                                                 <Border Width="54" Height="54" Background="{Binding BackgroundBrush}">
                                                     <Image Source="{Binding Icon}" Width="54" Height="54" Stretch="Uniform"/>
                                                 </Border>
                                                 <TextBlock Grid.Column="1" Text="{Binding DisplayName}"
                                                            VerticalAlignment="Center" TextWrapping="Wrap"
                                                            Margin="0,0,24,0"/>
+                                                <CheckBox Grid.Row="1"
+                                                          Grid.Column="1"
+                                                          Content="s2 buff"
+                                                          IsVisible="{Binding ShowS2BuffOption}"
+                                                          IsChecked="{Binding ApplyS2BuffDurationBonus, Mode=TwoWay}"/>
                                             </Grid>
                                         </Border>
                                         <Button Content="×" Tag="{Binding}" Click="OnRemoveStudentClick"

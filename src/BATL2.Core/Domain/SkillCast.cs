@@ -11,8 +11,24 @@ public sealed record SkillCast(
     string Id = "",
     string ExOptionId = "",
     IReadOnlyList<UnitRef>? EffectTargets = null,
-    bool? IsCopiedCard = null)
+    bool? IsCopiedCard = null,
+    bool IsCostManualOverride = false)
 {
+    public int ResolveTemplateCost(StudentSnapshot student)
+    {
+        if (Kind != SkillKind.Ex)
+        {
+            return 0;
+        }
+
+        var option = StudentSkillEffectResolver.ResolveExOption(student, ExOptionId);
+        return option?.Cost ?? student.ExCost;
+    }
+
     public int ResolveCost(StudentSnapshot student) =>
-        Kind == SkillKind.Ex ? CostOverride ?? student.ExCost : 0;
+        Kind == SkillKind.Ex
+            ? IsCostManualOverride && CostOverride.HasValue
+                ? CostOverride.Value
+                : ResolveTemplateCost(student)
+            : 0;
 }

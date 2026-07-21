@@ -10,6 +10,7 @@ public sealed class StudentReplacementViewModel : ViewModelBase
 {
     private StudentSelectionItemViewModel? _selectedCurrentStudent;
     private StudentSelectionItemViewModel? _selectedReplacementStudent;
+    private bool _applyS2BuffDurationBonus;
 
     public StudentReplacementViewModel(
         string workspaceRoot,
@@ -52,10 +53,31 @@ public sealed class StudentReplacementViewModel : ViewModelBase
         {
             if (SetProperty(ref _selectedReplacementStudent, value))
             {
+                ApplyS2BuffDurationBonus = false;
                 OnPropertyChanged(nameof(CanApply));
                 OnPropertyChanged(nameof(ValidationMessage));
+                OnPropertyChanged(nameof(ShowS2BuffOption));
             }
         }
+    }
+
+    public bool ShowS2BuffOption => SelectedReplacementStudent?.Student.HasS2BuffDurationBonus == true;
+
+    public bool ApplyS2BuffDurationBonus
+    {
+        get => _applyS2BuffDurationBonus;
+        set => SetProperty(ref _applyS2BuffDurationBonus, value);
+    }
+
+    public StudentSnapshot? CreateReplacementSnapshot()
+    {
+        var student = SelectedReplacementStudent?.Student;
+        return student is null
+            ? null
+            : student with
+        {
+            ApplyS2BuffDurationBonus = student.HasS2BuffDurationBonus && ApplyS2BuffDurationBonus
+        };
     }
 
     public bool CanApply =>

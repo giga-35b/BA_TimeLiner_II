@@ -54,12 +54,14 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
     private const string HinaDress = "hinadress";
     private const string HanakoSwimsuit = "hanakoswimsuit";
     private const string Rio = "rio";
+    private const string KisakiSwimsuit = "kisakiswimsuit";
 
     private readonly Dictionary<string, int> _aliceCharges = new(StringComparer.Ordinal);
     private readonly Dictionary<string, NeroUniformState> _neroStates = new(StringComparer.Ordinal);
     private readonly Dictionary<string, HinaDressState> _hinaStates = new(StringComparer.Ordinal);
     private readonly Dictionary<string, int> _hanakoEnergies = new(StringComparer.Ordinal);
     private readonly Dictionary<string, bool> _hanakoWillConsumeEnergy = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _kisakiSwimsuitEx2Remaining = new(StringComparer.Ordinal);
     private readonly Dictionary<string, double> _animationReadySeconds = new(StringComparer.Ordinal);
 
     public CardOrderExStateHint BeforeEx(CardOrderExStateContext context)
@@ -81,7 +83,7 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
         if (_animationReadySeconds.TryGetValue(context.Student.Id, out var readySeconds) &&
             context.Skill.CastTime.TotalSeconds < readySeconds)
         {
-            parts.Add($"后摇未结束，约 {readySeconds - context.Skill.CastTime.TotalSeconds:0.###}s 后可再次使用。");
+            parts.Add($"技能动画未结束，约 {readySeconds - context.Skill.CastTime.TotalSeconds:0.###}s 后可再次使用。");
             isWarning = true;
         }
 
@@ -104,6 +106,7 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
                     HinaDress => BeforeHinaDress(context, options),
                     HanakoSwimsuit => BeforeHanakoSwimsuit(context),
                     Rio => BeforeRio(context),
+                    KisakiSwimsuit => BeforeKisakiSwimsuit(context, options),
                     _ => new CardOrderExStateHint("牌序特殊机制接口已接入；具体状态规则尚未实现。")
                 };
 
@@ -180,6 +183,9 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
                 case HanakoSwimsuit:
                     AfterHanakoSwimsuitSelf(context, resolution);
                     break;
+                case KisakiSwimsuit:
+                    AfterKisakiSwimsuit(context);
+                    break;
             }
         }
 
@@ -196,7 +202,6 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
 
         _animationReadySeconds[context.Student.Id] =
             context.Skill.CastTime.TotalSeconds +
-            Math.Max(0, option.PreCastSeconds) +
             Math.Max(0, option.RecoverySeconds);
     }
 
@@ -206,7 +211,7 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
             : $"{option.OptionId}/{option.Label}";
 
     private static bool IsImplementedMechanic(string mechanic) =>
-        mechanic is AliceArmed or NeroUniform or HinaDress or HanakoSwimsuit or Rio;
+        mechanic is AliceArmed or NeroUniform or HinaDress or HanakoSwimsuit or Rio or KisakiSwimsuit;
 
     private CardOrderExStateHint BeforeAliceArmed(
         CardOrderExStateContext context,
@@ -424,6 +429,45 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
             targetStudent.Id);
     }
 
+    private CardOrderExStateHint BeforeKisakiSwimsuit(
+        CardOrderExStateContext context,
+        IReadOnlyList<StudentExOption> options)
+    {
+        var remaining = _kisakiSwimsuitEx2Remaining.GetValueOrDefault(context.Student.Id);
+        var expectedIndex = remaining > 0 ? 2 : 1;
+        var actualIndex = ResolveExIndex(options, context.Skill.ExOptionId);
+        var isWarning = actualIndex > 0 && actualIndex != expectedIndex;
+        var text = actualIndex switch
+        {
+            1 => "本次 EX I，之后两次 EX 应为 EX II。",
+            2 when remaining > 1 => $"本次 EX II，之后还剩 {remaining - 1}/2 次 EX II。",
+            2 when remaining == 1 => "本次 EX II，之后恢复 EX I。",
+            2 => "本次 EX II，但当前通常应使用 EX I。",
+            _ => "本次 EX 类型未能识别。"
+        };
+
+        return new CardOrderExStateHint(
+            text,
+            isWarning,
+            ExOptionId(options, expectedIndex),
+            CardOrderCardFlowBehavior.NormalCycle);
+    }
+
+    private void AfterKisakiSwimsuit(CardOrderExStateContext context)
+    {
+        var options = StudentSkillEffectResolver.GetExOptions(context.Student);
+        var exIndex = ResolveExIndex(options, context.Skill.ExOptionId);
+        if (exIndex == 1)
+        {
+            _kisakiSwimsuitEx2Remaining[context.Student.Id] = 2;
+        }
+        else if (exIndex == 2)
+        {
+            var remaining = _kisakiSwimsuitEx2Remaining.GetValueOrDefault(context.Student.Id);
+            _kisakiSwimsuitEx2Remaining[context.Student.Id] = Math.Max(0, remaining - 1);
+        }
+    }
+
     private void AfterHanakoSwimsuitSelf(
         CardOrderExStateContext context,
         CardOrderExResolution resolution)
@@ -470,6 +514,7 @@ public sealed class DefaultCardOrderExStateHintProvider : ICardOrderExStateHintP
             "hinadress" or "dresshina" or "日奈礼服" or "礼奈" => HinaDress,
             "hanakoswimsuit" or "swimsuithanako" or "花子泳装" or "水花" => HanakoSwimsuit,
             "rio" or "莉音" => Rio,
+            "kisakiswimsuit" or "swimsuitkisaki" or "妃咲泳装" or "水妃" => KisakiSwimsuit,
             _ => normalized
         };
     }
